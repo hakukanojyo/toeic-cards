@@ -19,6 +19,14 @@ export function addDays(s, n) {
 // 按「記得」之後的間隔天數；null 代表熟了
 export const nextInterval = (stage) => INTERVALS[stage] ?? null;
 
+// 熟了的字每滿 10 個慶祝一次；celebrated 記住最高慶祝到幾個，復原或刪字後不會重播
+export function withCelebration(before, after) {
+  const count = (d) => d.words.filter((w) => w.mastered).length;
+  const n = count(after);
+  if (n % 10 || n <= count(before) || n <= (before.celebrated ?? 0)) return after;
+  return { ...after, celebrated: n };
+}
+
 export const isDue = (w, today) => !w.mastered && w.due <= today;
 
 export function newSession(date) {

@@ -222,7 +222,7 @@ function renderFront({ word }, fresh) {
     onclick: () => { face.flipped = true; renderToday(); $('card').querySelector('.zh').focus(); },
   }, '翻面看答案'));
   if (!listen) hush();
-  else if (fresh && tapped) speak(word.word);
+  else if (fresh && tapped && !partying) speak(word.word);
 }
 
 function renderBack(card) {
@@ -252,7 +252,11 @@ function renderBack(card) {
     type: 'button', className: `glass grade ${grade}`,
     onclick: () => {
       if (rollOver()) return render();
-      if (commit(S.rate(data, card, grade))) { face.key = null; render(); }
+      const before = data.celebrated;
+      if (!commit(S.withCelebration(data, S.rate(data, card, grade)))) return;
+      face.key = null;
+      if (data.celebrated !== before) party(data.celebrated);
+      else render();
     },
   }, label)));
 
@@ -501,6 +505,63 @@ for (const b of document.querySelectorAll('.avatar')) {
   };
 }
 sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); }; // 點旁邊就關掉
+
+/* ---------- 彩蛋 ---------- */
+
+// 每個頭貼前幾個圖形是身體，其餘是頭；蝴蝶和滷肉飯不分，整隻一起搖
+const BODY_PARTS = { monkey: 5, giraffe: 14, dog: 5, cat: 6, elephant: 4 };
+const PARTY_STEPS = [['enter', 2600], ['talk', 2400], ['dance', 4200], ['leave', 2600]];
+let partying = false;
+
+// 不能跳過，所以只靠計時結束，不等動畫事件，以免卡在這個畫面
+function party(count) {
+  partying = true;
+  hush();
+  const svg = (tag, className) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    node.setAttribute('class', className);
+    return node;
+  };
+  const shapes = [...document.getElementById(`avatar-${data.avatar}`).cloneNode(true).children];
+  const split = BODY_PARTS[data.avatar] ?? shapes.length;
+  const body = svg('g', 'hips');
+  const head = svg('g', 'head');
+  body.append(...shapes.slice(0, split));
+  head.append(...shapes.slice(split));
+  const dancer = svg('svg', 'dancer');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 140 140', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) dancer.setAttribute(k, v);
+  dancer.append(body, head);
+
+  const confetti = Array.from({ length: 14 }, (_, i) => {
+    const bit = icon(i % 3 ? 'spark' : 'butterfly', i % 3 ? 22 : 34);
+    bit.setAttribute('class', 'bit');
+    bit.style.cssText = `left:${4 + (i * 37) % 90}%;--delay:${(i * 0.23) % 1.6}s;--turn:${i % 2 ? 200 : -160}deg;color:${['#F1C569', 'var(--red)', 'var(--play)'][i % 3]}`;
+    return bit;
+  });
+  const stage = el('div', { className: 'party' },
+    el('div', { className: 'confetti', 'aria-hidden': 'true' }, ...confetti),
+    el('p', { className: 'party-count' }, '熟了 ', el('b', {}, String(count)), ' 個字'),
+    el('p', { className: 'bubble', role: 'status' }, el('b', {}, '哎呦你真棒'), el('span', {}, '我來跳個舞給你看')),
+    el('div', { className: 'walker', 'aria-hidden': 'true' }, el('div', { className: 'mover' }, dancer), el('i', { className: 'floor' })));
+
+  const behind = [...document.body.children];
+  for (const node of behind) node.inert = true;
+  document.body.append(stage);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let at = 0;
+  for (const [step, ms] of still ? [['talk', 4000]] : PARTY_STEPS) {
+    setTimeout(() => { stage.dataset.step = step; }, at);
+    stage.style.setProperty(`--${step}`, `${ms}ms`);
+    at += ms;
+  }
+  setTimeout(() => {
+    for (const node of behind) node.inert = false;
+    stage.remove();
+    partying = false;
+    face.key = null;
+    render();
+  }, at);
+}
 
 /* ---------- 切換畫面 ---------- */
 

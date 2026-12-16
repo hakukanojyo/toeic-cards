@@ -219,6 +219,61 @@ nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on)
 .toast { position: fixed; z-index: 1; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 24px); width: fit-content; max-width: 440px; margin: 0 auto; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; pointer-events: none; }
 .toast:empty { display: none; }
 
+/* 彩蛋 */
+.party { --size: min(72vw, 42vh, 340px); position: fixed; z-index: 2; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: var(--bg); text-align: center; touch-action: none; animation: fade .3s ease; }
+.party-count { font-size: 18px; font-weight: 500; letter-spacing: 3px; color: var(--muted); }
+.party-count b { font-size: 40px; line-height: 1.2; color: var(--red); }
+.bubble { position: relative; padding: 16px 26px 18px; border-radius: 26px; background: var(--solid); box-shadow: 0 6px 18px var(--shadow); display: flex; flex-direction: column; gap: 2px; visibility: hidden; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 20px; height: 20px; margin-left: -10px; border-radius: 4px; rotate: 45deg; background: inherit; }
+.bubble b { font-size: 24px; letter-spacing: 4px; text-indent: 4px; color: var(--red); }
+.bubble span { font-size: 17px; font-weight: 500; letter-spacing: 2px; text-indent: 2px; }
+.party[data-step=talk] .bubble { visibility: visible; }
+.party[data-step=talk] .bubble { animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+.walker { position: relative; width: var(--size); --away: calc(50vw + var(--size)); }
+.party:not([data-step]) .walker { visibility: hidden; }
+.dancer { display: block; width: 100%; height: var(--size); overflow: visible; }
+.mover { transform-origin: 50% 97%; }
+.floor { position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -5%; height: 12%; border-radius: 50%; background: var(--ground); opacity: .7; }
+.hips { transform-origin: 70px 72px; }
+.head { transform-origin: 70px 84px; }
+[data-avatar=giraffe] .hips { transform-origin: 70px 46px; }
+[data-avatar=giraffe] .head { transform-origin: 70px 58px; }
+:is([data-avatar=butterfly], [data-avatar=braised-pork-rice]) .hips { transform-origin: 70px 40px; }
+[data-step=enter] .walker { animation: from-right var(--enter) linear both; }
+[data-step=leave] .walker { animation: to-left var(--leave) linear both; }
+:is([data-step=enter], [data-step=leave]) .mover { animation: step .325s ease-in-out infinite alternate; }
+:is([data-step=enter], [data-step=leave]) .hips { animation: wiggle .65s ease-in-out infinite; }
+:is([data-step=enter], [data-step=leave]) .head { animation: wiggle .65s ease-in-out infinite reverse; --a: 4deg; }
+[data-step=talk] .mover { animation: step .6s ease-in-out infinite alternate; }
+[data-step=dance] .mover { animation: dance var(--dance) ease-in-out both; }
+[data-step=dance] .hips { animation: wiggle .42s ease-in-out infinite; --a: 18deg; }
+[data-step=dance] .head { animation: wiggle .84s ease-in-out infinite reverse; --a: 7deg; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.bit { position: absolute; top: 0; opacity: 0; }
+[data-step=dance] .bit { animation: fall 2.5s linear var(--delay) both; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: .6; } }
+@keyframes from-right { from { translate: var(--away); } }
+@keyframes to-left { to { translate: calc(-1 * var(--away)); } }
+@keyframes step { to { translate: 0 -5%; } }
+@keyframes wiggle { 0%, 100% { rotate: calc(-1 * var(--a, 14deg)); } 50% { rotate: var(--a, 14deg); } }
+@keyframes dance {
+  0%, 100% { transform: none; }
+  8%, 24% { transform: translateX(-16%) rotate(-9deg); }
+  16%, 32% { transform: translateX(16%) rotate(9deg); }
+  38% { transform: scale(1.1, .84); }
+  45% { transform: translateY(-24%) scale(.95, 1.06); }
+  52% { transform: scale(1.1, .86); }
+  58% { transform: none; }
+  64% { transform: scaleX(-1); }
+  70% { transform: none; }
+  76% { transform: scaleX(-1); }
+  82% { transform: none; }
+  87% { transform: scale(1.1, .84); }
+  93% { transform: translateY(-20%); }
+}
+@keyframes fall { 0% { opacity: 1; transform: translateY(-40px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(100vh) rotate(var(--turn)); } }
+
 /* 在 Safari 網址列還在、或小支的手機 */
 @media (max-height: 760px) {
   .today .band { height: 58px; }

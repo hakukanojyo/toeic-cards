@@ -150,3 +150,14 @@ test('單字表加密：密碼對才解得開，大小寫和連字號不計較',
   assert.equal(await unlock(locked, 'ABCD efgh'), '[{"word":"invoice","zh":"發票"}]');
   await assert.rejects(unlock(locked, 'abcd-efgx'));
 });
+
+test('彩蛋：熟了每滿 10 個慶祝一次，復原、刪字、匯入後不重播', () => {
+  const at = (n, celebrated) => ({ celebrated, words: Array.from({ length: n }, () => ({ mastered: true })) });
+  const go = (from, to, celebrated) => s.withCelebration(at(from, celebrated), at(to, celebrated)).celebrated;
+  assert.equal(go(8, 9, 0), 0);
+  assert.equal(go(9, 10, undefined), 10);
+  assert.equal(go(9, 10, 10), 10); // 復原後再按一次，數字沒變就不播
+  assert.equal(go(10, 10, undefined), undefined); // 按「忘了」時數量沒增加
+  assert.equal(go(19, 20, 10), 20);
+  assert.equal(go(37, 38, undefined), undefined);
+});
