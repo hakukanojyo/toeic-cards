@@ -195,6 +195,10 @@ test('新字每天最多 20 個，片語不拆開，沒背的不會累積', asyn
   }
   assert.equal(buildQueue(data.words, data.session).length, 0);
 
+  // 背完可以再多背 10 個，隔天恢復 20 個
+  const more = { ...data.session, extra: data.session.learned + 10 - DAILY_NEW };
+  assert.equal(buildQueue(data.words, more).length, 10);
+
   // 手動加的字當天出現
   const own = { ...data, words: [...data.words, make('own', { id: 'own', own: true })] };
   assert.deepEqual(buildQueue(own.words, own.session).map((c) => c.word.id), ['own']);

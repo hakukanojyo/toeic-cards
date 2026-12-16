@@ -267,7 +267,17 @@ function renderState(words) {
       .map((w) => (w.due > data.session.date ? w.due : S.addDays(data.session.date, 1))).sort()[0];
     if (next) f('next').textContent = `${monthDay(next)} ${weekday(next)}`;
     else f('next').parentNode.remove();
-    $('actions').replaceChildren();
+    // 預設休息，還有新字在排隊時可以選擇多背一點
+    const more = Math.min(S.MORE_NEW, S.waitingIds(words, data.session).size);
+    $('actions').replaceChildren(...(more ? [el('button', {
+      type: 'button', className: 'soft',
+      onclick: () => {
+        if (rollOver()) return render();
+        if (!commit({ ...data, session: { ...data.session, extra: (data.session.learned ?? 0) + S.MORE_NEW - S.DAILY_NEW } })) return;
+        track('多背10個');
+        render();
+      },
+    }, `還想背 再來 ${more} 個`)] : []));
   }
 }
 

@@ -1,5 +1,5 @@
 // 改了任何檔案就把版本號加 1，手機才會拿到新版（下次打開生效）
-const CACHE = 'toeic-cards-v21';
+const CACHE = 'toeic-cards-v22';
 const FILES = [
   './', './index.html', './style.css', './app.js', './schedule.js', './transfer.js', './crypt.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',

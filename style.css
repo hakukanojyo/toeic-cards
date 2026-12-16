@@ -239,7 +239,7 @@ body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
 /* 導覽：變暗用陰影而不是深色底，也不用 fixed，避免 iPhone 的狀態列跟著變黑 */
 .touring, .touring body { overflow: hidden; }
 .tour { position: absolute; z-index: 2; left: 0; right: 0; height: 100vh; height: 100dvh; overflow: hidden; }
-.spot { position: absolute; border-radius: 26px; box-shadow: 0 0 0 200vmax rgba(10,13,20,.86); transition: left .3s, top .3s, width .3s, height .3s; }
+.spot { position: absolute; border-radius: 26px; box-shadow: 0 0 0 2px #FFF, 0 0 0 200vmax rgba(10,13,20,.86); transition: left .3s, top .3s, width .3s, height .3s; }
 .tour-box { position: absolute; left: 24px; right: 24px; max-width: 400px; margin: 0 auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 26px; background: var(--solid); color: var(--ink); animation: fade .3s ease; }
 .tour-box h2 { font-size: 16.5px; line-height: 1.4; letter-spacing: 1.3px; color: var(--red); }
 .tour-box p, .tour-box li, .tour-box dd { font-size: 14px; line-height: 1.6; }
@@ -351,6 +351,6 @@ nav [aria-current] svg { animation: hop .45s ease; }
   .scene { width: 190px; }
   .state h2 { font-size: 19.5px; }
 }
-@media (max-height: 620px) { .phrase { font-size: 23px; } .phrase-zh { font-size: 16.5px; } .card:has(.phrase) .deco { display: none; } .play { width: 72px; height: 72px; } .listen { gap: 6px; } .listen .spelling { min-height: 44px; } }
+@media (max-height: 620px) { .scene { min-height: 56px; } .state { gap: 4px; padding: 8px; } .phrase { font-size: 23px; } .phrase-zh { font-size: 16.5px; } .card:has(.phrase) .deco { display: none; } .play { width: 72px; height: 72px; } .listen { gap: 6px; } .listen .spelling { min-height: 44px; } }
 @media (max-width: 359px) { .view { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

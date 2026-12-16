@@ -35,6 +35,7 @@ export function newSession(date) {
 
 // 新字每天最多 20 個，其餘排隊；手動加的字（own）當天就出現，不佔名額
 export const DAILY_NEW = 20;
+export const MORE_NEW = 10; // 背完後可以自己選擇再多背幾個，記在 session.extra，隔天重算
 const isNew = (w) => !w.reviews && !w.mastered && !w.own;
 
 // 還沒輪到的新字。片語跟著前面的單字一起排，不拆到兩天；自己匯入的先於共用的
@@ -45,7 +46,7 @@ export function waitingIds(words, session) {
     if (w.blank && groups.length) groups.at(-1).push(w.id);
     else groups.push([w.id]);
   }
-  let left = DAILY_NEW - (session.learned ?? 0);
+  let left = DAILY_NEW + (session.extra ?? 0) - (session.learned ?? 0);
   const stop = groups.findIndex((g) => (left -= g.length) < 0);
   return new Set(stop < 0 ? [] : groups.slice(stop).flat());
 }
