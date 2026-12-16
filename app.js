@@ -124,7 +124,9 @@ if (synth) {
   synth.addEventListener?.('voiceschanged', pickVoice);
 }
 
+let speakTimer;
 function hush() {
+  clearTimeout(speakTimer);
   if (synth && (synth.speaking || synth.pending)) synth.cancel();
 }
 function speak(text) {
@@ -136,7 +138,20 @@ function speak(text) {
   if (voice) utterance.voice = voice;
   synth.speak(utterance);
 }
-document.addEventListener('click', () => { tapped = true; }, true);
+// 等換卡的動畫跑完再念，聲音才不會卡
+function speakSoon(text) {
+  clearTimeout(speakTimer);
+  speakTimer = setTimeout(() => speak(text), 400);
+}
+document.addEventListener('click', () => {
+  if (tapped) return;
+  tapped = true;
+  if (!synth) return;
+  // iPhone 要在點擊當下先出聲一次，之後才准延遲播放；這次是無聲的
+  const silent = new SpeechSynthesisUtterance(' ');
+  silent.volume = 0;
+  synth.speak(silent);
+}, true);
 
 /* ---------- 今天 ---------- */
 
@@ -220,7 +235,7 @@ function renderFront({ word }, fresh) {
       face.flipped = true;
       renderToday();
       $('card').querySelector('.zh').focus();
-      if (word.blank && data.mode === 'listen') speak(word.word);
+      if (word.blank && data.mode === 'listen') speakSoon(word.word);
     },
   }, '翻面看答案'));
   if (word.blank) return renderPhrase(word);
@@ -236,7 +251,7 @@ function renderFront({ word }, fresh) {
     }
   };
   if (!listen) hush();
-  else if (fresh && tapped && !partying) speak(word.word);
+  else if (fresh && tapped && !partying) speakSoon(word.word);
 }
 
 function renderBack(card) {
@@ -275,13 +290,21 @@ function renderBack(card) {
   const grades = [['forgot', '忘了'], ['fuzzy', '模糊'], ['known', '記得']];
   $('actions').replaceChildren(...grades.map(([grade, label]) => el('button', {
     type: 'button', className: `paper grade ${grade}`,
-    onclick: () => {
+    onclick: (e) => {
+      if ($('view-today').inert) return; // 已經按過，正在等動畫
       if (rollOver()) return render();
       const before = data.celebrated;
       if (!commit(S.withCelebration(data, S.rate(data, card, grade)))) return;
-      face.key = null;
-      if (data.celebrated !== before) party(data.celebrated);
-      else render();
+      // 進度先存好，等按鈕按下去的動畫跑完再換下一張
+      hush();
+      e.currentTarget.classList.add('pressed');
+      $('view-today').inert = true;
+      setTimeout(() => {
+        $('view-today').inert = false;
+        face.key = null;
+        if (data.celebrated !== before) party(data.celebrated);
+        else render();
+      }, 200);
     },
   }, label)));
 
