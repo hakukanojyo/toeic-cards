@@ -482,7 +482,7 @@ $('export-file').onclick = async () => {
 
 const AVATARS = {
   butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', cat: '醜貓咪', elephant: '醜大象',
-  'braised-pork-rice': '莫名其妙\u200b滷肉飯',
+  'braised-pork-rice': '怪滷肉飯',
 };
 const sheet = $('avatar-sheet');
 
@@ -490,20 +490,19 @@ function renderAvatar() {
   document.documentElement.dataset.avatar = data.avatar;
   for (const use of document.querySelectorAll('.avatar > svg use, .scene-avatar')) use.setAttribute('href', `#avatar-${data.avatar}`);
 }
-for (const b of document.querySelectorAll('.avatar')) {
-  b.onclick = () => {
-    $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
-      type: 'button', 'aria-pressed': id === data.avatar, autofocus: id === data.avatar, // 不指定的話會選到第一個
-      onclick: (e) => {
-        if (!commit({ ...data, avatar: id })) return sheet.close();
-        renderAvatar();
-        for (const other of $('avatar-list').children) other.setAttribute('aria-pressed', other === e.currentTarget);
-        setTimeout(() => sheet.close(), 350); // 讓外框先跑到新選的那隻
-      },
-    }, icon(`avatar-${id}`, 64), name)));
-    sheet.showModal();
-  };
-}
+// 只有進度頁的頭貼是按鈕
+document.querySelector('button.avatar').onclick = () => {
+  $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
+    type: 'button', 'aria-pressed': id === data.avatar, autofocus: id === data.avatar, // 不指定的話會選到第一個
+    onclick: (e) => {
+      if (!commit({ ...data, avatar: id })) return sheet.close();
+      renderAvatar();
+      for (const other of $('avatar-list').children) other.setAttribute('aria-pressed', other === e.currentTarget);
+      setTimeout(() => sheet.close(), 350); // 讓外框先跑到新選的那隻
+    },
+  }, icon(`avatar-${id}`, 64), name)));
+  sheet.showModal();
+};
 sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); }; // 點旁邊就關掉
 
 /* ---------- 彩蛋 ---------- */

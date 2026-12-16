@@ -60,7 +60,7 @@
   <section id="view-today" class="view today" hidden>
     <header class="paper">
       <div class="band"><h1 id="today-date"></h1><span id="today-weekday" class="t14"></span>
-        <button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
+        <div class="avatar"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg></div></div>
       <div id="today-stats" class="stats">
         <div class="stat-row">
           <div><b id="stat-left"></b><span>今天還剩</span></div>
@@ -87,7 +87,7 @@
     <header>
       <div class="paper">
         <div class="band"><h1>全部單字</h1><span id="words-count" class="t14"></span>
-          <button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
+          <div class="avatar"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg></div></div>
         <div class="split"><button type="button" data-view="import">匯入單字</button><button type="button" data-view="export">匯出全部</button></div>
       </div>
       <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.500 10.500a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15 15l5 5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
@@ -117,7 +117,7 @@
 
   <!-- 匯入 -->
   <section id="view-import" class="view stack" hidden>
-    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
+    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><div class="avatar"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg></div></div></div>
     <section class="paper panel">
       <h2>用密碼拿單字</h2>
       <p id="unlocked" class="muted" hidden>已經解鎖 有新單字會自動出現</p>
@@ -146,7 +146,7 @@
 
   <!-- 匯出 -->
   <section id="view-export" class="view stack" hidden>
-    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
+    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><div class="avatar"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg></div></div></div>
     <section class="paper panel">
       <label for="export-text"><h2>單字和複習進度</h2></label>
       <p class="muted">可以貼給 Claude 看常忘哪些字<br>換手機時 貼回匯入就能接著複習</p>

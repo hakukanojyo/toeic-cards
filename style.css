@@ -1,7 +1,7 @@
 :root {
   color-scheme: light dark;
   --bg: #FBF6E6; --ink: #2B2A2E; --muted: #625854; --red: #A52F3B;
-  --paper: #FFFCF3; --forgot: #F8DAD3; --field: #FFFFFF; --field-line: #D3C6A6; --gloss: rgba(255,255,255,.9);
+  --paper: #FFFCF3; --forgot: #F8DAD3; --btn-edge: #7A1F2A; --soft-edge: #B3C6D3; --forgot-edge: #E0AFA6; --yellow-edge: #DFBE76; --known-edge: #7C9FBC; --play-edge: #3F6A8F; --field: #FFFFFF; --field-line: #D3C6A6; --gloss: rgba(255,255,255,.9);
   --shadow: rgba(80,95,125,.14); --band: #ABC8DF;
   --btn: #A52F3B; --btn-ink: #FFFDF6; --play: #5F8DB4; --solid: #FFFDF6;
   --soft: rgba(169,196,219,.34); --yellow: #FAE3AE; --known: #A9C4DB;
@@ -15,7 +15,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #18202D; --ink: #F7F0DE; --muted: #BDC5D1; --red: #F2A69D;
-    --paper: #253146; --forgot: #5A3642; --field: #3A4962; --field-line: #65758F; --gloss: rgba(255,255,255,.6);
+    --paper: #253146; --forgot: #5A3642; --btn-edge: #762630; --soft-edge: #18212F; --forgot-edge: #3A222B; --yellow-edge: #B08F4A; --known-edge: #284459; --play-edge: #33536F; --field: #3A4962; --field-line: #65758F; --gloss: rgba(255,255,255,.6);
     --shadow: rgba(0,0,0,.3); --band: #3F5D7B;
     --btn: #B23E49; --btn-ink: #FFFAEE; --play: #4F7BA3; --solid: #2A364A;
     --soft: rgba(120,158,196,.2); --yellow: #EAC981; --known: #3F6385;
@@ -60,7 +60,7 @@ svg { flex: none; display: block; }
 .band h1 { font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: 1.5px; white-space: nowrap; }
 .band .t14 { padding-top: 7px; white-space: nowrap; }
 .avatar { position: absolute; right: 20px; top: 2px; width: 74px; height: 74px; border-radius: 20px; transition: scale .15s; }
-.avatar:active { scale: .94; }
+button.avatar:active { scale: .94; }
 .avatar > svg { width: 100%; height: 100%; }
 .avatar i { position: absolute; right: -8px; bottom: 5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--solid); color: var(--muted); box-shadow: 0 1px 4px var(--shadow); }
 .avatar i svg { width: 12px; height: 12px; }
@@ -89,8 +89,7 @@ svg { flex: none; display: block; }
 @keyframes appear { from { opacity: 0; translate: 0 6px; } }
 .listen, .read { gap: 22px; }
 .deco { position: absolute; }
-.play { flex: none; width: 144px; height: 144px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFFDF6; background: var(--play); box-shadow: 0 8px 20px var(--shadow); transition: scale .15s; }
-.play:active { scale: .96; }
+.play { flex: none; width: 144px; height: 144px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFFDF6; background: var(--play); --edge: var(--play-edge); --thick: 7px; }
 .play svg { width: 46%; height: 46%; }
 .hint { font-size: 18px; font-weight: 500; letter-spacing: 1.7px; text-indent: 1.7px; word-spacing: 3px; }
 .spelling { min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: center; }
@@ -132,12 +131,12 @@ svg { flex: none; display: block; }
 .undo:disabled { opacity: .4; cursor: default; }
 .actions { display: flex; gap: 10px; }
 .primary, .soft { width: 100%; height: 54px; border-radius: 27px; font-size: 17px; font-weight: 700; letter-spacing: 2.5px; text-indent: 2.5px; }
-.primary { background: var(--btn); color: var(--btn-ink); box-shadow: 0 4px 12px var(--shadow); }
+.primary { background: var(--btn); color: var(--btn-ink); --edge: var(--btn-edge); }
 .soft { background: var(--soft); }
 .grade { flex: 1 1 0; height: 60px; font-size: 18px; font-weight: 700; letter-spacing: 2px; text-indent: 2px; }
-.grade.forgot { background: var(--forgot); color: var(--red); }
-.grade.fuzzy { background: var(--yellow); color: #2B2A2E; }
-.grade.known { background: var(--known); }
+.grade.forgot { --edge: var(--forgot-edge); background: var(--forgot); color: var(--red); }
+.grade.fuzzy { --edge: var(--yellow-edge); background: var(--yellow); color: #2B2A2E; }
+.grade.known { --edge: var(--known-edge); background: var(--known); }
 
 /* 全部單字 */
 .split { display: flex; padding: 2px 0; }
@@ -210,16 +209,15 @@ nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on)
 #avatar-list { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px; }
 #avatar-list button { width: calc((100% - 24px) / 4); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 20px; font-size: 13px; font-weight: 500; letter-spacing: 0.7px; text-indent: 0.7px; }
 #avatar-list svg { width: 64px; height: 64px; }
-#avatar-list button { word-break: keep-all; line-height: 1.35; transition: background .2s; }
-#avatar-list [aria-pressed=true] { outline: 2px solid var(--red); outline-offset: -2px; background: var(--soft); color: var(--red); font-weight: 700; }
+#avatar-list [aria-pressed=true] { outline: 2px solid var(--red); outline-offset: -2px; color: var(--red); font-weight: 700; }
 #avatar-list [aria-pressed=true] svg { animation: hop .45s ease; }
 
 .toast { position: fixed; z-index: 1; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 24px); width: fit-content; max-width: 440px; margin: 0 auto; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; pointer-events: none; }
 .toast:empty { display: none; }
 
-/* 按鈕左上角的白色亮點，按下去會彈一下 */
-.primary, .soft, .grade, .play, .chip { position: relative; transition: scale .18s cubic-bezier(.3,1.8,.5,1); }
-:is(.primary, .soft, .grade, .chip):active { scale: .95; }
+/* 按鈕：左上角白色亮點，底下有一層實色厚度，按下去會陷進去 */
+.primary, .soft, .grade, .play, .chip { position: relative; overflow: visible; margin-bottom: var(--thick, 4px); box-shadow: 0 var(--thick, 4px) 0 var(--edge, var(--soft-edge)); transition: translate .12s, box-shadow .12s; }
+:is(.primary, .soft, .grade, .play, .chip):active { translate: 0 calc(var(--thick, 4px) - 1px); box-shadow: 0 1px 0 var(--edge, var(--soft-edge)); }
 :is(.primary, .soft, .grade, .play)::before, :is(.primary, .soft, .grade, .play)::after { content: ''; position: absolute; border-radius: 50%; background: var(--gloss); pointer-events: none; }
 :is(.primary, .soft, .grade)::before { left: 20px; top: 9px; width: 13px; height: 6px; rotate: -24deg; }
 :is(.primary, .soft, .grade)::after { left: 14px; top: 17px; width: 5px; height: 5px; }
