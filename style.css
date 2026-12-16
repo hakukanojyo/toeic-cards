@@ -204,8 +204,14 @@ em { white-space: nowrap; font-style: normal; color: var(--red); }
 .legend i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .legend b { font-size: 12px; font-weight: 500; letter-spacing: 1px; }
 .legend span { font-size: 13px; color: var(--muted); }
-#unlock-form { display: flex; flex-direction: column; gap: 10px; }
-#password { width: 100%; height: 50px; padding: 0 18px; border: 2px solid var(--field-line); border-radius: 25px; background: var(--field); color: var(--ink); font: 500 17px/1 ui-monospace, Menlo, monospace; letter-spacing: 1px; text-align: center; }
+#unlock-form, #add-form { display: flex; flex-direction: column; gap: 10px; }
+.field { width: 100%; height: 50px; padding: 0 20px; border: 2px solid var(--field-line); border-radius: 25px; background: var(--field); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 500; letter-spacing: .6px; -webkit-appearance: none; appearance: none; }
+#password { font-family: ui-monospace, Menlo, monospace; text-align: center; }
+#add-form summary { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); cursor: pointer; list-style: none; }
+#add-form summary::-webkit-details-marker { display: none; }
+#add-form summary::after { content: ''; width: 7px; height: 7px; margin: -4px 0 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+#add-form [open] summary::after { margin-top: 4px; rotate: 225deg; }
+#add-form details .field + label + .field { margin-top: 10px; }
 .steps { list-style: decimal; padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
 .steps li::marker { font-weight: 700; color: var(--red); }
 textarea { word-break: normal; overflow-wrap: anywhere; width: 100%; min-height: 200px; padding: 14px 16px; border: 2px solid var(--field-line); border-radius: 18px; resize: vertical; background: var(--field); color: var(--ink); font: 400 16px/1.5 ui-monospace, Menlo, monospace; letter-spacing: 0; }

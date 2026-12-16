@@ -478,6 +478,26 @@ $('unlock-form').onsubmit = async (e) => {
   if (data.words.length === before) toast('解鎖了 目前沒有新單字');
 };
 
+// 手動加的字只存在這支手機
+$('add-form').onsubmit = (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const entry = Object.fromEntries(new FormData(form));
+  const empty = ['word', 'zh'].find((name) => !entry[name].trim());
+  if (empty) {
+    toast(empty === 'word' ? '還沒打英文單字' : '還沒打中文意思');
+    return form.elements[empty].focus();
+  }
+  rollOver();
+  const r = T.parseImport(JSON.stringify([entry]), data.words, data.session.date);
+  if (r.skipped.length) return toast(`已經有 ${r.skipped[0]} 了`);
+  if (!commit(T.applyImport(data, r))) return;
+  navigator.storage?.persist?.();
+  form.reset();
+  form.elements.word.focus();
+  toast(`加好了 ${r.added[0].word}`);
+};
+
 const importResult = $('import-result');
 const line = (text) => el('p', { className: 't14 muted' }, zh(text));
 
@@ -516,7 +536,7 @@ $('import-check').onclick = () => {
   }
 };
 
-const CLAUDE_PROMPT = `請把我接下來傳的單字書照片，整理成 JSON 陣列，放在一個程式碼區塊裡，不要加其他文字。每個單字一筆，格式如下：
+const CLAUDE_PROMPT = `我接下來會傳單字書的照片，或直接打幾個單字。請整理成 JSON 陣列，放在一個程式碼區塊裡，不要加其他文字。每個單字一筆，格式如下：
 [
   {
     "word": "confirm",
@@ -532,7 +552,7 @@ const CLAUDE_PROMPT = `請把我接下來傳的單字書照片，整理成 JSON 
   }
 ]
 usage 放常考片語，重要的介系詞用星號包起來。固定搭配的介系詞另外加一筆片語，例如 word 是 "be qualified for"、pos 是 "phr."、blank 是 "for"。
-word 和 zh 一定要有，其他照片上沒有就留空字串。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
+word 和 zh 一定要有。如果是照片：內容照照片，沒有的就留空字串。如果是我直接打的單字：請查字典補上詞性、多益常考的中文意思、例句和例句中文。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
 
 $('prompt-copy').onclick = async () => {
   try {
