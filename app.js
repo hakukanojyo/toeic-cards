@@ -1,0 +1,455 @@
+import * as S from './schedule.js';
+import * as T from './transfer.js';
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'toeic-cards';
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+// 建立元素；字串一律走 append（等同 textContent），不碰 innerHTML
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k in node) node[k] = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c != null));
+  return node;
+}
+function icon(id, size) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+// 填入英文，並記下最長一段的字數，讓 CSS 縮小字級、不把單字從中間斷開
+function setEnglish(node, text) {
+  node.textContent = text;
+  node.style.setProperty('--n', Math.max(...text.split(/[\s-]+/).map((t) => t.length)));
+  return node;
+}
+const english = (text) => setEnglish(el('span', { lang: 'en' }), text);
+const monthDay = (s) => { const d = S.parseDate(s); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+const weekday = (s) => `星期${WEEKDAYS[S.parseDate(s).getDay()]}`;
+
+/* ---------- 資料 ---------- */
+
+let data;
+
+function load() {
+  const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  data = { words: [], days: [], mode: 'listen', session: S.newSession(S.localDate()), ...saved };
+  return rollOver();
+}
+
+// 換日時開始新的一輪；回傳是否換了
+function rollOver() {
+  const today = S.localDate();
+  if (data.session.date === today) return false;
+  data = { ...data, session: S.newSession(today) };
+  return true;
+}
+
+function commit(next) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    toast('存不進去 手機空間可能滿了');
+    return false;
+  }
+  data = next;
+  return true;
+}
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3000);
+}
+
+/* ---------- 發音 ---------- */
+
+const synth = window.speechSynthesis;
+let voice = null;
+let utterance; // 留著參照，避免部分瀏覽器念到一半被回收
+let tapped = false; // 瀏覽器要使用者先點過才准播音
+
+function pickVoice() {
+  const en = synth.getVoices().filter((v) => v.lang.replace('_', '-') === 'en-US');
+  voice = en.find((v) => v.default) ?? en.find((v) => v.name === 'Samantha') ?? en.find((v) => v.localService) ?? en[0] ?? null;
+}
+if (synth) {
+  pickVoice();
+  synth.addEventListener?.('voiceschanged', pickVoice);
+}
+
+function hush() {
+  if (synth && (synth.speaking || synth.pending)) synth.cancel();
+}
+function speak(text) {
+  if (!synth) return toast('這個瀏覽器不能播放發音');
+  hush();
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.rate = 0.9;
+  if (voice) utterance.voice = voice;
+  synth.speak(utterance);
+}
+document.addEventListener('click', () => { tapped = true; }, true);
+
+/* ---------- 今天 ---------- */
+
+let face = { key: null, flipped: false };
+
+function render() {
+  if (view === 'today') renderToday();
+  if (view === 'words') renderWords();
+  if (view === 'progress') renderProgress();
+}
+
+function renderToday() {
+  const { words, days, session, mode } = data;
+  const today = session.date;
+  const queue = S.buildQueue(words, session);
+  const card = queue[0];
+  const done = S.countOn(days, today);
+  const percent = queue.length ? Math.round((done / (done + queue.length)) * 100) : 100;
+
+  $('today-date').textContent = monthDay(today);
+  $('today-weekday').textContent = weekday(today);
+  $('today-fairy').setAttribute('href', words.length && !card ? '#fairy-resting' : '#fairy');
+  $('stat-left').textContent = queue.length;
+  $('stat-done').textContent = done;
+  $('stat-streak').textContent = S.streak(days, today);
+  $('bar-fill').style.width = `${percent}%`;
+  $('bar').setAttribute('aria-label', `今天完成 ${percent}%`);
+  $('today-stats').hidden = !words.length;
+  $('modes').hidden = !card;
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  $('undo').hidden = !words.length;
+  $('undo').disabled = !session.undo;
+
+  if (!card) {
+    face = { key: null, flipped: false };
+    hush();
+    return renderState(words);
+  }
+  const key = `${today} ${card.word.id} ${card.repeat}`;
+  const fresh = face.key !== key;
+  if (fresh) face = { key, flipped: false };
+  if (face.flipped) renderBack(card);
+  else renderFront(card, fresh);
+}
+
+function showCard(tpl, className) {
+  const card = $('card');
+  const next = card.cloneNode(false); // 換新節點，進場動畫才會重播
+  next.className = `glass card ${className}`;
+  next.append($(tpl).content.cloneNode(true));
+  card.replaceWith(next);
+  return (name) => next.querySelector(`[data-f="${name}"]`);
+}
+
+function renderState(words) {
+  if (!words.length) {
+    showCard('tpl-empty', 'state');
+    $('actions').replaceChildren(el('button', { type: 'button', className: 'primary', onclick: () => show('import') }, '匯入單字'));
+  } else {
+    const f = showCard('tpl-done', 'state');
+    const next = words.filter((w) => !w.mastered).map((w) => w.due).sort()[0];
+    if (next) f('next').textContent = `${monthDay(next)} ${weekday(next)}`;
+    else f('next').parentNode.remove();
+    $('actions').replaceChildren();
+  }
+}
+
+function renderFront({ word }, fresh) {
+  const listen = data.mode === 'listen';
+  const f = showCard(listen ? 'tpl-listen' : 'tpl-read', listen ? 'listen' : 'read');
+  setEnglish(f('word'), word.word);
+  $('card').onclick = (e) => {
+    const action = e.target.closest('[data-do]')?.dataset.do;
+    if (action === 'word') speak(word.word);
+    if (action === 'reveal') {
+      e.target.closest('button').hidden = true;
+      f('word').hidden = false;
+    }
+  };
+  $('actions').replaceChildren(el('button', {
+    type: 'button', className: 'primary',
+    onclick: () => { face.flipped = true; renderToday(); $('card').querySelector('.zh').focus(); },
+  }, '翻面看答案'));
+  if (!listen) hush();
+  else if (fresh && tapped) speak(word.word);
+}
+
+function renderBack(card) {
+  const { word } = card;
+  const f = showCard('tpl-back', 'back-face');
+  setEnglish(f('word'), word.word);
+  f('zh').textContent = word.zh;
+  f('zh').classList.toggle('long', word.zh.length > 7);
+  const optional = (name, text) => { if (text) f(name).textContent = text; else f(name).remove(); };
+  optional('lapses', word.lapses > 0 && `這個字忘過 ${word.lapses} 次`);
+  optional('pos', T.posLabel(word.pos));
+  optional('note', word.note);
+  f('exampleZh').textContent = word.exampleZh;
+  if (word.example) f('example').textContent = word.example;
+  else f('example').closest('.example').remove();
+  f('family')?.append(...T.parseFamily(word.family).map((m) => (m.text
+    ? el('div', { className: 't14' }, m.text)
+    : el('div', {}, english(m.word), el('small', {}, m.pos), el('span', { className: 'fzh' }, m.zh)))));
+
+  $('card').onclick = (e) => {
+    const action = e.target.closest('[data-do]')?.dataset.do;
+    if (action) speak(word[action]);
+  };
+
+  const grades = [['forgot', '忘了'], ['fuzzy', '模糊'], ['known', '記得']];
+  $('actions').replaceChildren(...grades.map(([grade, label]) => el('button', {
+    type: 'button', className: `glass grade ${grade}`,
+    onclick: () => {
+      if (rollOver()) return render();
+      if (commit(S.rate(data, card, grade))) { face.key = null; render(); }
+    },
+  }, label)));
+
+  // 下面還有內容時，底部淡出提示可以往下滑（要等按鈕放好，高度才準）
+  const box = $('card');
+  box.onscroll = () => box.classList.toggle('more', box.scrollTop + box.clientHeight < box.scrollHeight - 4);
+  box.onscroll();
+}
+
+$('undo').onclick = () => {
+  if (rollOver()) return render();
+  if (commit(S.undoLast(data))) { face.key = null; render(); }
+};
+$('modes').onclick = (e) => {
+  const mode = e.target.closest('button')?.dataset.mode;
+  if (!mode || mode === data.mode) return;
+  if (!commit({ ...data, mode })) return;
+  if (mode === 'read') hush();
+  if (!face.flipped) face.key = null;
+  render();
+};
+
+/* ---------- 全部單字 ---------- */
+
+const FILTERS = {
+  all: ['全部', () => true],
+  due: ['今天要複習', (w) => S.isDue(w, data.session.date)],
+  doing: ['複習中', (w) => !w.mastered],
+  done: ['熟了', (w) => w.mastered],
+  forgot: ['忘過的', (w) => w.lapses > 0],
+};
+let filter = 'all';
+let asking = null;
+
+function stageName(w) {
+  if (w.mastered) return '熟了';
+  return w.stage ? `第 ${S.INTERVALS[w.stage - 1]} 天` : '新字';
+}
+
+function renderWords() {
+  $('words-count').textContent = `共 ${data.words.length} 個`;
+  $('filters').replaceChildren(...Object.entries(FILTERS).map(([id, [label]]) => el('button', {
+    type: 'button', 'aria-pressed': id === filter,
+    onclick: () => {
+      filter = id; asking = null; renderWords();
+      $('filters').querySelector('[aria-pressed=true]').focus();
+    },
+  }, el('span', {}, label))));
+  const q = $('search').value.trim().toLowerCase();
+  const rows = data.words.filter((w) => FILTERS[filter][1](w)
+    && (!q || w.word.toLowerCase().includes(q) || w.zh.includes(q)));
+  $('word-list').replaceChildren(...(rows.length ? rows.map(wordRow) : [
+    el('p', { className: 'none' }, data.words.length ? '這裡沒有符合的字' : '還沒有單字'),
+  ]));
+}
+
+function wordRow(w) {
+  if (asking === w.id) {
+    return el('div', { className: 'ask', role: 'alertdialog', 'aria-label': '確認刪除' },
+      el('b', {}, `要刪除 ${w.word} 嗎`),
+      el('span', { className: 't14' }, '複習紀錄也會一起拿掉 不能復原'),
+      el('div', {},
+        el('button', { type: 'button', onclick: () => { asking = null; renderWords(); } }, '留著'),
+        el('button', {
+          type: 'button', className: 'danger',
+          onclick: () => { asking = null; commit(S.removeWord(data, w.id)); renderWords(); },
+        }, '刪除')));
+  }
+  const due = S.isDue(w, data.session.date);
+  const level = w.mastered ? 7 : w.stage;
+  const dots = Array.from({ length: 7 }, (_, i) => el('i', { className: i < level ? 'on' : '' }));
+  return el('div', { className: 'row' },
+    el('div', { className: 'row-main' }, english(w.word), el('span', {}, [T.posLabel(w.pos), w.zh].filter(Boolean).join(' '))),
+    el('div', { className: 'row-side' },
+      el('span', { className: due ? 'due' : '' }, w.mastered ? '熟了' : due ? '今天' : monthDay(w.due)),
+      el('span', { className: 'dots', role: 'img', 'aria-label': stageName(w) }, ...dots)),
+    el('button', {
+      type: 'button', className: 'icon-btn', 'aria-label': `刪除 ${w.word}`,
+      onclick: () => { asking = w.id; renderWords(); $('word-list').querySelector('.ask button').focus(); },
+    }, icon('cross', 14)));
+}
+$('search').oninput = () => { asking = null; renderWords(); };
+
+/* ---------- 進度 ---------- */
+
+function renderProgress() {
+  const { words, session } = data;
+  const active = words.filter((w) => !w.mastered);
+  const weekEnd = S.addDays(session.date, 6);
+  const totals = [
+    [words.length, '全部單字'],
+    [words.length - active.length, '已經熟了'],
+    [active.length, '複習中'],
+    [active.filter((w) => w.due <= weekEnd).length, '接下來 7 天要複習'],
+  ];
+  $('totals').replaceChildren(...totals.map(([n, label]) => el('div', {}, el('b', {}, String(n)), el('span', {}, label))));
+
+  const stages = [['新字', 0], ...S.INTERVALS.map((n, i) => [`第 ${n} 天`, i + 1])]
+    .map(([label, stage]) => [label, active.filter((w) => w.stage === stage).length]);
+  stages.push(['熟了', words.length - active.length]);
+  const max = Math.max(1, ...stages.map(([, n]) => n));
+  $('stages').replaceChildren(...stages.map(([label, n], i) => {
+    const fill = el('i');
+    fill.style.width = `${(n / max) * 100}%`;
+    return el('div', { className: 'stage' }, el('span', {}, label),
+      el('span', { className: i === 7 ? 'track mastered' : 'track' }, fill), el('span', {}, String(n)));
+  }));
+
+  const worst = words.filter((w) => w.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
+  $('lapse-list').replaceChildren(...(worst.length
+    ? worst.map((w) => el('li', {}, english(w.word), el('span', {}, w.zh), el('span', {}, `${w.lapses} 次`)))
+    : [el('li', { className: 'muted' }, '還沒有忘過的字')]));
+}
+
+/* ---------- 匯入 ---------- */
+
+const importResult = $('import-result');
+const line = (text) => el('p', { className: 't14 muted' }, text);
+
+$('import-text').oninput = () => { importResult.hidden = true; };
+$('import-check').onclick = () => {
+  rollOver();
+  const r = T.parseImport($('import-text').value, data.words, data.session.date);
+  importResult.hidden = false;
+  if (r.error) return importResult.replaceChildren(el('h2', {}, '匯入不了'), line(r.error));
+
+  const n = r.added.length;
+  const notes = [
+    r.skipped.length ? line(`已經有了 會略過 ${r.skipped.length} 個：${r.skipped.join('、')}`) : null,
+    r.invalid.length ? line(`少了單字或中文 不會匯入：${r.invalid.join('、')}`) : null,
+  ];
+  const usable = n > 0 || r.days.length > 0;
+  importResult.replaceChildren(...[
+    el('h2', {}, n ? `會加入 ${n} 個字` : '沒有新的字'),
+    n ? el('ul', { className: 'preview' }, ...r.added.slice(0, 5).map((w) => el('li', {}, english(w.word), el('span', {}, w.zh)))) : null,
+    n > 5 ? line(`還有 ${n - 5} 個`) : null,
+    r.backup ? line('這是備份 會連複習進度一起放回來') : null,
+    ...notes,
+    usable ? el('button', { type: 'button', className: 'primary', onclick: confirmImport }, '確認匯入') : null,
+  ].filter(Boolean));
+  importResult.scrollIntoView({ block: 'nearest' });
+
+  function confirmImport() {
+    if (!commit(T.applyImport(data, r))) return;
+    $('import-text').value = '';
+    importResult.replaceChildren(...[
+      el('h2', {}, `加入了 ${n} 個字`),
+      r.skipped.length ? line(`略過 ${r.skipped.length} 個已經有的字：${r.skipped.join('、')}`) : null,
+      el('button', { type: 'button', className: 'primary', onclick: () => show('today') }, '開始複習'),
+    ].filter(Boolean));
+    navigator.storage?.persist?.(); // 請瀏覽器不要自動清掉資料
+  }
+};
+
+const CLAUDE_PROMPT = `請把我接下來傳的多益單字書照片，整理成 JSON 陣列，放在一個程式碼區塊裡，不要加其他文字。每個單字一筆，格式如下：
+[
+  {
+    "word": "confirm",
+    "pos": "v.",
+    "zh": "確認",
+    "example": "Please confirm your reservation by Friday.",
+    "exampleZh": "請在週五前確認您的預約。",
+    "family": "confirmation (n.) 確認；confirmed (adj.) 已確認的",
+    "note": "常考搭配：confirm a reservation"
+  }
+]
+word 和 zh 一定要有，其他照片上沒有就留空字串。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
+
+$('prompt-copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(CLAUDE_PROMPT);
+    toast('複製好了 去貼給 Claude');
+  } catch {
+    $('import-text').value = CLAUDE_PROMPT;
+    $('import-text').select();
+    toast('請從下面的文字框自己複製');
+  }
+};
+
+/* ---------- 匯出 ---------- */
+
+$('export-copy').onclick = async () => {
+  const box = $('export-text');
+  try {
+    await navigator.clipboard.writeText(box.value);
+    toast('複製好了');
+  } catch {
+    box.select();
+    toast('請長按文字框 自己複製');
+  }
+};
+$('export-file').onclick = async () => {
+  const name = `toeic-${data.session.date}.json`;
+  const file = new File([$('export-text').value], name, { type: 'application/json' });
+  // iPhone 加到主畫面後不能直接下載，改走分享選單
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('存不了 請改用複製'); }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/* ---------- 切換畫面 ---------- */
+
+let view = 'today';
+
+function show(name) {
+  view = name;
+  asking = null;
+  rollOver();
+  if (name !== 'today') hush();
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== `view-${name}`;
+  const tab = name === 'import' || name === 'export' ? 'words' : name;
+  for (const b of document.querySelectorAll('nav button')) {
+    if (b.dataset.view === tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  if (name === 'import') importResult.hidden = true;
+  if (name === 'export') $('export-text').value = T.exportText(data, data.session.date);
+  render();
+  scrollTo(0, 0);
+}
+document.addEventListener('click', (e) => {
+  const target = e.target.closest('[data-view]');
+  if (target) show(target.dataset.view);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hush();
+  else if (rollOver()) render();
+});
+window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); render(); } });
+
+load();
+show('today');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

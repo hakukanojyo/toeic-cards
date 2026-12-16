@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>多益單字複習</title>
+<meta name="theme-color" content="#FBF6E6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18202D" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="多益單字">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- 插圖零件，顏色由 CSS 變數決定 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="wing">
+      <path d="M72 67C90 64 116 73 114 92C112 109 91 110 82 95C76 86 72 78 72 67z" fill="var(--low,#F1C569)"/>
+      <path d="M71 64C75 34 99 8 121 13C139 18 137 50 119 63C104 73 83 73 71 67z" fill="var(--up,#B23A45)"/>
+    </g>
+    <g id="wing-dots">
+      <use href="#wing"/>
+      <circle cx="116" cy="33" r="8" fill="#FFFBEF"/>
+      <circle cx="101" cy="49" r="4.6" fill="var(--dot1,#FFFBEF)"/>
+      <circle cx="98" cy="90" r="5.5" fill="var(--dot2,#FFFBEF)"/>
+    </g>
+    <g id="wings"><use href="#wing-dots"/><use href="#wing-dots" transform="translate(140 0) scale(-1 1)"/></g>
+    <g id="fairy-body" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M65 38Q62 24 52 20M75 38Q78 24 88 20" stroke="var(--antenna)" stroke-width="2.6"/>
+      <circle cx="51" cy="19" r="3.6" fill="#B23A45"/><circle cx="89" cy="19" r="3.6" fill="#B23A45"/>
+      <rect x="62" y="58" width="16" height="46" rx="8" fill="#7B4A3E"/>
+      <path d="M66 76h8M66 86h8" stroke="#F6CF97" stroke-width="2.2"/>
+      <circle cx="70" cy="49" r="16" fill="#F6CF97"/>
+      <circle cx="60" cy="54" r="3" fill="#B23A45" fill-opacity=".35"/><circle cx="80" cy="54" r="3" fill="#B23A45" fill-opacity=".35"/>
+      <path d="M67 54.500q3 2.500 6 0" stroke="#2B2A2E" stroke-width="1.8"/>
+    </g>
+    <g id="eyes-open" fill="#2B2A2E"><circle cx="64" cy="48" r="2.2"/><circle cx="76" cy="48" r="2.2"/></g>
+    <path id="eyes-shut" d="M60.500 48q3.500 3 7 0M72.500 48q3.500 3 7 0" stroke="#2B2A2E" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g id="book" fill="none" stroke-linecap="round">
+      <path d="M42 78q15-5 28 2 13-7 28-2v24q-15-4-28 3-13-7-28-3z" fill="#5F8DB4"/>
+      <path d="M46 78q13-3 24 3v20q-11-5-24-2.500zM94 78q-13-3-24 3v20q11-5 24-2.500z" fill="#FFFBEF"/>
+      <path d="M51 85q7-1 13 2M51 91q7-1 13 2M89 85q-7-1-13 2M89 91q-7-1-13 2" stroke="#C9BFA8" stroke-width="1.6"/>
+    </g>
+    <symbol id="butterfly" viewBox="0 8 140 106"><use href="#wings"/><rect x="65" y="44" width="10" height="54" rx="5" fill="#7B4A3E"/></symbol>
+    <symbol id="spark" viewBox="0 0 20 20"><path d="M10 1Q12 8 19 10Q12 12 10 19Q8 12 1 10Q8 8 10 1z" fill="currentColor"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9.500v5h3.200L12 18.500v-13L7.200 9.500H4zM15.200 9.200a4 4 0 0 1 0 5.600M17.800 6.800a7.400 7.400 0 0 1 0 10.400" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="speaker-big" viewBox="0 0 24 24"><path d="M3 10q0-1.500 1.500-1.500H7l4.200-3.700q1.300-1 1.300.7v13q0 1.700-1.300.7L7 15.500H4.500Q3 15.500 3 14z" fill="currentColor"/><path d="M15.800 9.200a4 4 0 0 1 0 5.600M18.600 6.600a7.600 7.600 0 0 1 0 10.800" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M8.500 4.500L4 9l4.500 4.500M4.500 9H15a5.500 5.500 0 0 1 0 11h-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="cross" viewBox="0 0 14 14"><path d="M2.500 2.500l9 9M11.500 2.500l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="back-icon" viewBox="0 0 24 24"><path d="M14.500 5L7.500 12l7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="fairy" viewBox="0 5 140 120"><g class="fairy-wings"><use href="#wings"/></g><use href="#fairy-body"/><use href="#eyes-open"/><use href="#book"/></symbol>
+    <symbol id="fairy-resting" viewBox="0 5 140 120"><g class="fairy-wings"><use href="#wings"/></g><use href="#fairy-body"/><use href="#eyes-shut"/><use href="#book"/></symbol>
+  </defs>
+</svg>
+
+<svg class="backdrop" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <use href="#wing" transform="translate(40 60) rotate(8) scale(3)" style="--low:var(--bg-yellow);--up:var(--bg-blue)"/>
+  <use href="#wing" transform="translate(330 560) rotate(200) scale(-2.6)" style="--low:var(--bg-blue);--up:var(--bg-pink)"/>
+  <use href="#wing" transform="translate(-150 560) rotate(-6) scale(2.9)" style="--low:var(--bg-pink);--up:var(--bg-yellow)"/>
+</svg>
+
+<div id="app">
+
+  <!-- 今天 -->
+  <section id="view-today" class="view today" hidden>
+    <header class="glass">
+      <div class="band"><h1 id="today-date"></h1><span id="today-weekday" class="t14"></span>
+        <svg class="fairy" aria-hidden="true"><use id="today-fairy" href="#fairy"/></svg></div>
+      <div id="today-stats" class="stats">
+        <div class="stat-row">
+          <div><b id="stat-left"></b><span>今天還剩</span></div>
+          <div><b id="stat-done"></b><span>已複習</span></div>
+          <div><b id="stat-streak"></b><span>連續天數</span></div>
+        </div>
+        <div id="bar" class="bar" role="img"><div id="bar-fill"></div></div>
+      </div>
+    </header>
+
+    <div id="modes" class="modes" role="group" aria-label="複習模式">
+      <button type="button" data-mode="listen"><span>聽發音</span></button>
+      <button type="button" data-mode="read"><span>看單字</span></button>
+    </div>
+
+    <main id="card" class="glass card"></main>
+
+    <button type="button" id="undo" class="undo"><svg width="16" height="16" aria-hidden="true"><use href="#undo-icon"/></svg><span>復原上一張</span></button>
+    <div id="actions" class="actions"></div>
+  </section>
+
+  <!-- 全部單字 -->
+  <section id="view-words" class="view" hidden>
+    <header>
+      <div class="glass">
+        <div class="band"><h1>全部單字</h1><span id="words-count" class="t14"></span>
+          <svg class="fairy" aria-hidden="true"><use href="#fairy"/></svg></div>
+        <div class="split"><button type="button" data-view="import">匯入單字</button><button type="button" data-view="export">匯出全部</button></div>
+      </div>
+      <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.500 10.500a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15 15l5 5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <span class="sr">搜尋單字</span><input id="search" type="search" placeholder="找一個字 英文或中文" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+      <div id="filters" class="filters" role="group" aria-label="篩選"></div>
+    </header>
+    <main id="word-list" class="glass list"></main>
+  </section>
+
+  <!-- 進度 -->
+  <section id="view-progress" class="view stack" hidden>
+    <div class="glass">
+      <div class="band"><h1>進度</h1><svg class="fairy" aria-hidden="true"><use href="#fairy"/></svg></div>
+      <div id="totals" class="totals"></div>
+    </div>
+    <section class="glass panel"><h2>走到哪一關</h2><div id="stages"></div></section>
+    <section class="glass panel" id="lapse-panel"><h2>最常忘的 10 個字</h2><ol id="lapse-list"></ol></section>
+    <section class="glass panel"><h2>為什麼是這幾天</h2>
+      <p>快忘記的時候再看一次<br>會記得更久<br>所以每個字會在這幾天回來<br>第 1、2、4、7、15、30 天</p>
+      <ul class="legend">
+        <li><i style="background:var(--blue-bar)"></i><b>記得</b><span>走到下一關</span></li>
+        <li><i style="background:#F1C569"></i><b>模糊</b><span>留在這關 明天再看</span></li>
+        <li><i style="background:var(--red)"></i><b>忘了</b><span>回到第 1 天</span></li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- 匯入 -->
+  <section id="view-import" class="view stack" hidden>
+    <div class="glass"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><svg class="fairy" aria-hidden="true"><use href="#fairy"/></svg></div></div>
+    <section class="glass panel">
+      <h2>怎麼加單字</h2>
+      <ol class="steps">
+        <li>按下面的按鈕 複製說明</li>
+        <li>到 Claude 聊天 貼上說明 再傳單字書的照片</li>
+        <li>把 Claude 回的整段內容複製回來 貼在下面</li>
+      </ol>
+      <button type="button" id="prompt-copy" class="soft">複製給 Claude 的說明</button>
+    </section>
+    <section class="glass panel">
+      <label for="import-text"><h2>貼上 Claude 回的內容</h2></label>
+      <textarea id="import-text" rows="9" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="長按這裡 貼上"></textarea>
+      <button type="button" id="import-check" class="primary">預覽</button>
+    </section>
+    <section id="import-result" class="glass panel" aria-live="polite" hidden></section>
+  </section>
+
+  <!-- 匯出 -->
+  <section id="view-export" class="view stack" hidden>
+    <div class="glass"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><svg class="fairy" aria-hidden="true"><use href="#fairy"/></svg></div></div>
+    <section class="glass panel">
+      <label for="export-text"><h2>單字和複習進度</h2></label>
+      <p class="muted">可以貼給 Claude 看常忘哪些字<br>換手機時 貼回匯入就能接著複習</p>
+      <textarea id="export-text" rows="9" readonly></textarea>
+      <button type="button" id="export-copy" class="primary">複製</button>
+      <button type="button" id="export-file" class="soft">存成檔案</button>
+    </section>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<nav aria-label="主選單">
+  <button type="button" data-view="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.500Q5 3 7.500 3h9Q19 3 19 5.500v13q0 2.500-2.500 2.500h-9Q5 21 5 18.500z" fill="#B23A45"/><path d="M10 3h5v8.500l-2.500-2-2.500 2z" fill="#F1C569"/></svg><span>今天</span></button>
+  <button type="button" data-view="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 6q0-1.500 1.500-1.500 5 0 8 2.200V20q-3.500-2-8-2-1.500 0-1.500-1.500z" fill="#B23A45"/><path d="M21.500 6q0-1.500-1.500-1.500-5 0-8 2.200V20q3.500-2 8-2 1.500 0 1.500-1.500z" fill="#F1C569"/></svg><span>全部單字</span></button>
+  <button type="button" data-view="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="5" height="9" rx="2" fill="#F1C569"/><rect x="9.500" y="7.500" width="5" height="13.500" rx="2" fill="#B23A45"/><rect x="16" y="3" width="5" height="18" rx="2" fill="#5F8DB4"/></svg><span>進度</span></button>
+</nav>
+
+<!-- 卡片各種狀態 -->
+<template id="tpl-listen">
+  <svg class="deco" style="left:10%;top:14%;width:42px;height:36px;rotate:-18deg;--up:#8FB2D0" aria-hidden="true"><use href="#butterfly"/></svg>
+  <svg class="deco" style="right:12%;top:28%;width:32px;height:28px;rotate:20deg;--low:#B23A45;--up:#F1C569" aria-hidden="true"><use href="#butterfly"/></svg>
+  <svg class="deco" style="right:13%;top:12%;width:16px;height:16px;color:var(--red)" aria-hidden="true"><use href="#spark"/></svg>
+  <svg class="deco" style="left:12%;top:46%;width:14px;height:14px;color:#F1C569" aria-hidden="true"><use href="#spark"/></svg>
+  <button type="button" class="play" data-do="word" aria-label="播放發音"><svg aria-hidden="true"><use href="#speaker-big"/></svg></button>
+  <p class="hint">聽發音 想它的意思</p>
+  <div class="spelling"><button type="button" class="chip" data-do="reveal">聽不出來 看拼字</button><span data-f="word" lang="en" hidden></span></div>
+</template>
+
+<template id="tpl-read">
+  <svg class="deco" style="left:12%;top:14%;width:46px;height:40px;rotate:-16deg" aria-hidden="true"><use href="#butterfly"/></svg>
+  <svg class="deco" style="right:13%;bottom:14%;width:38px;height:33px;rotate:18deg;--up:#8FB2D0" aria-hidden="true"><use href="#butterfly"/></svg>
+  <svg class="deco" style="right:15%;top:19%;width:16px;height:16px;color:#F1C569" aria-hidden="true"><use href="#spark"/></svg>
+  <svg class="deco" style="left:17%;bottom:15%;width:14px;height:14px;color:var(--red)" aria-hidden="true"><use href="#spark"/></svg>
+  <span class="big-word" data-f="word" lang="en"></span>
+  <p class="hint muted">看單字 想它的意思</p>
+</template>
+
+<template id="tpl-back">
+  <p class="lapses" data-f="lapses"></p>
+  <div class="word-row"><span data-f="word" lang="en"></span><button type="button" class="icon-btn red" data-do="word" aria-label="播放發音"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button><span class="pos" data-f="pos"></span></div>
+  <h2 class="zh" data-f="zh" tabindex="-1"></h2>
+  <div class="example"><div><p lang="en" data-f="example"></p><p class="t14 muted" data-f="exampleZh"></p></div><button type="button" class="icon-btn red" data-do="example" aria-label="播放例句"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button></div>
+  <div class="family" data-f="family"></div>
+  <p class="note t14 muted" data-f="note"></p>
+</template>
+
+<template id="tpl-done">
+  <svg class="scene" viewBox="0 0 260 214" aria-hidden="true" fill="none">
+    <ellipse cx="130" cy="196" rx="112" ry="18" fill="var(--ground)"/>
+    <rect x="62" y="166" width="136" height="26" rx="8" fill="#B23A45"/><rect x="78" y="166" width="8" height="26" fill="#FFFBEF"/>
+    <rect x="76" y="142" width="116" height="24" rx="8" fill="#F1C569"/><rect x="170" y="142" width="8" height="24" fill="#B23A45"/>
+    <rect x="68" y="120" width="114" height="22" rx="8" fill="#5F8DB4"/><rect x="82" y="120" width="8" height="22" fill="#F1C569"/>
+    <g transform="translate(54 14) scale(1.02)"><g class="fairy-wings" transform="translate(9.8 0) scale(.86 1)"><use href="#wings"/></g><use href="#fairy-body"/><use href="#eyes-shut"/></g>
+    <path d="M30 52Q32.200 59.800 40 62Q32.200 64.200 30 72Q27.800 64.200 20 62Q27.800 59.800 30 52z" fill="#F1C569"/>
+    <path d="M226 96Q227.800 102.200 234 104Q227.800 105.800 226 112Q224.200 105.800 218 104Q224.200 102.200 226 96z" fill="var(--red)"/>
+    <path d="M214 24a15 15 0 1 0 14 22 13 13 0 0 1-14-22z" fill="#F1C569"/>
+    <path d="M34 100h9l-9 11h9" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div><h2>今天的字都翻完了</h2><p class="muted">闔上書吧 剩下的交給時間</p></div>
+  <p class="next"><span>下次複習</span><b data-f="next"></b></p>
+</template>
+
+<template id="tpl-empty">
+  <svg class="scene" viewBox="0 0 260 224" aria-hidden="true" fill="none">
+    <ellipse cx="130" cy="202" rx="118" ry="18" fill="var(--ground)"/>
+    <path d="M130 138q-44-20-96-8l-6 68q54-10 102 8 48-18 102-8l-6-68q-52-12-96 8z" fill="#B23A45"/>
+    <path d="M130 134q-42-18-90-7l-5 62q50-9 95 9zM130 134q42-18 90-7l5 62q-50-9-95 9z" fill="var(--page)"/>
+    <path d="M54 144q30-4 60 6M52 160q30-4 62 6M146 150q30-10 60-6M146 166q32-10 62-6" stroke="var(--page-line)" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(53 20) scale(1.1)"><g class="fairy-wings"><use href="#wings"/></g><use href="#fairy-body"/><use href="#eyes-open"/>
+      <rect x="48" y="74" width="44" height="29" rx="7" fill="#5F8DB4"/><rect x="61" y="69" width="18" height="10" rx="4" fill="#5F8DB4"/><circle cx="70" cy="89" r="10" fill="#FFFBEF"/><circle cx="70" cy="89" r="5.500" fill="#B23A45"/><circle cx="85.500" cy="80.500" r="2" fill="#F1C569"/></g>
+    <path d="M26 60Q28.200 67.800 36 70Q28.200 72.200 26 80Q23.800 72.200 16 70Q23.800 67.800 26 60z" fill="#F1C569"/>
+    <path d="M236 84Q237.800 90.200 244 92Q237.800 93.800 236 100Q234.200 93.800 228 92Q234.200 90.200 236 84z" fill="var(--red)"/>
+  </svg>
+  <div><h2>這一頁還空著</h2><p class="muted">把單字書拍給 Claude<br>再把整理好的內容貼進來</p></div>
+</template>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

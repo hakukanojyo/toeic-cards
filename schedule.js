@@ -1,0 +1,123 @@
+// 排程邏輯：全部是純函式，today 由外面傳進來，方便測試
+export const INTERVALS = [1, 2, 4, 7, 15, 30];
+
+export function localDate(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function parseDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(s, n) {
+  const d = parseDate(s);
+  return localDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
+// 按「記得」之後的間隔天數；null 代表熟了
+export const nextInterval = (stage) => INTERVALS[stage] ?? null;
+
+export const isDue = (w, today) => !w.mastered && w.due <= today;
+
+export function newSession(date) {
+  return { date, repeats: [], front: null, undo: null };
+}
+
+// 今天要看的卡，repeats 是「忘了」之後要再出現一次的字
+export function buildQueue(words, session) {
+  const { date, repeats, front } = session;
+  const queue = words
+    .filter((w) => isDue(w, date) && w.last !== date)
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : b.lapses - a.lapses))
+    .map((w) => ({ word: w, repeat: false }));
+  for (const id of repeats) {
+    const word = words.find((w) => w.id === id);
+    if (word) queue.push({ word, repeat: true });
+  }
+  const i = queue.findIndex((c) => c.word.id === front);
+  if (i > 0) queue.unshift(...queue.splice(i, 1));
+  return queue;
+}
+
+export const countOn = (days, date) => days.find((d) => d.date === date)?.count ?? 0;
+
+function setCount(days, date, count) {
+  const rest = days.filter((d) => d.date !== date);
+  return count > 0 ? [...rest, { date, count }] : rest;
+}
+
+// grade: 'forgot' | 'fuzzy' | 'known'
+export function rate(data, card, grade) {
+  const { words, days, session } = data;
+  const today = session.date;
+  const before = card.word;
+  const undo = { word: before, count: countOn(days, today), repeats: session.repeats };
+
+  // 重複的那一次只是多練，不動排程：否則「忘了」的字當天就會跳到第 2 天
+  if (card.repeat) {
+    const repeats = session.repeats.filter((id) => id !== before.id);
+    return { ...data, session: { ...session, repeats, front: null, undo } };
+  }
+
+  const after = { ...before, reviews: before.reviews + 1, last: today };
+  if (grade === 'known') {
+    const gap = nextInterval(before.stage);
+    if (gap === null) Object.assign(after, { mastered: true, due: null });
+    else Object.assign(after, { stage: before.stage + 1, due: addDays(today, gap) });
+  } else {
+    after.due = addDays(today, 1);
+    if (grade === 'forgot') Object.assign(after, { stage: 1, lapses: before.lapses + 1 });
+  }
+
+  return {
+    ...data,
+    words: words.map((w) => (w.id === before.id ? after : w)),
+    days: before.last === today ? days : setCount(days, today, undo.count + 1),
+    session: {
+      ...session,
+      repeats: grade === 'forgot' ? [...session.repeats, before.id] : session.repeats,
+      front: null,
+      undo,
+    },
+  };
+}
+
+export function undoLast(data) {
+  const { undo, date } = data.session;
+  if (!undo) return data;
+  return {
+    ...data,
+    words: data.words.map((w) => (w.id === undo.word.id ? undo.word : w)),
+    days: setCount(data.days, date, undo.count),
+    session: { ...data.session, repeats: undo.repeats, front: undo.word.id, undo: null },
+  };
+}
+
+export function removeWord(data, id) {
+  const s = data.session;
+  return {
+    ...data,
+    words: data.words.filter((w) => w.id !== id),
+    session: {
+      ...s,
+      repeats: s.repeats.filter((r) => r !== id),
+      front: s.front === id ? null : s.front,
+      undo: s.undo?.word.id === id
+        ? null
+        : s.undo && { ...s.undo, repeats: s.undo.repeats.filter((r) => r !== id) },
+    },
+  };
+}
+
+// 今天還沒複習時從昨天往回算，早上打開才不會變成 0
+export function streak(days, today) {
+  let d = countOn(days, today) ? today : addDays(today, -1);
+  let n = 0;
+  while (countOn(days, d)) {
+    n += 1;
+    d = addDays(d, -1);
+  }
+  return n;
+}

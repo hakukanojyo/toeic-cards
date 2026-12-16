@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as s from './schedule.js';
+import * as t from './transfer.js';
+
+const T = '2026-12-31';
+const word = (o = {}) => ({
+  id: o.word ?? 'a', word: 'a', zh: '甲', stage: 0, due: T, mastered: false,
+  lapses: 0, reviews: 0, last: null, added: T, ...o,
+});
+const data = (words, date = T, days = []) => ({ words, days, session: s.newSession(date) });
+const top = (d) => s.buildQueue(d.words, d.session)[0];
+const ids = (d) => s.buildQueue(d.words, d.session).map((c) => c.word.id + (c.repeat ? '*' : ''));
+const grade = (d, g) => s.rate(d, top(d), g);
+
+test('記得：每一關的間隔，最後變成熟了', () => {
+  let d = data([word()]);
+  for (const [stage, gap] of [[1, 1], [2, 2], [3, 4], [4, 7], [5, 15], [6, 30]]) {
+    const today = d.session.date;
+    d = grade(d, 'known');
+    assert.equal(d.words[0].stage, stage);
+    assert.equal(d.words[0].due, s.addDays(today, gap));
+    d = { ...d, session: s.newSession(d.words[0].due) };
+  }
+  d = grade(d, 'known');
+  assert.deepEqual([d.words[0].mastered, d.words[0].due, d.words[0].reviews], [true, null, 7]);
+  assert.equal(top(d), undefined);
+});
+
+test('跨月、跨年日期', () => {
+  assert.equal(s.addDays(T, 1), '2027-01-01');
+  assert.equal(s.addDays('2027-03-01', -1), '2027-02-28');
+});
+
+test('模糊：留在原關、明天', () => {
+  const d = grade(data([word({ stage: 4 })]), 'fuzzy');
+  assert.deepEqual([d.words[0].stage, d.words[0].due, d.words[0].lapses], [4, '2027-01-01', 0]);
+  assert.deepEqual(ids(d), []);
+});
+
+test('忘了：第 1 關、最後再出現一次，重複那次不動排程', () => {
+  for (const g of ['known', 'fuzzy', 'forgot']) {
+    let d = grade(data([word({ stage: 4 }), word({ id: 'b', word: 'b' })]), 'forgot');
+    assert.deepEqual([d.words[0].stage, d.words[0].due, d.words[0].lapses], [1, '2027-01-01', 1]);
+    assert.deepEqual(ids(d), ['b', 'a*']);
+    d = grade(d, 'known');
+    const kept = d.words[0];
+    d = grade(d, g);
+    assert.deepEqual(ids(d), []);
+    assert.equal(d.words[0], kept);
+    assert.equal(s.countOn(d.days, T), 2);
+    d = grade({ ...d, words: [kept], session: s.newSession('2027-01-01') }, 'known');
+    assert.deepEqual([d.words[0].stage, d.words[0].due], [2, '2027-01-03']);
+  }
+});
+
+test('排序：逾期先、同一天忘過多的先；未到期和今天看過的不出現', () => {
+  const d = data([
+    word({ id: 'a' }), word({ id: 'b', lapses: 3 }), word({ id: 'c', due: '2026-12-01' }),
+    word({ id: 'd', due: '2027-01-01' }), word({ id: 'e', last: T }),
+    word({ id: 'f', due: null, mastered: true }),
+  ]);
+  assert.deepEqual(ids(d), ['c', 'b', 'a']);
+});
+
+test('復原：一般評分、忘了、重複那次都完整還原並回到最前面', () => {
+  const start = data([word(), word({ id: 'b', word: 'b' })]);
+  for (const g of ['known', 'fuzzy', 'forgot']) {
+    const d = s.undoLast(grade(start, g));
+    assert.deepEqual([d.words, d.days, ids(d)], [start.words, start.days, ids(start)]);
+    assert.equal(d.session.undo, null);
+  }
+  const atRepeat = grade(grade(start, 'forgot'), 'known');
+  const d = s.undoLast(grade(atRepeat, 'known'));
+  assert.deepEqual([d.words, d.days, ids(d)], [atRepeat.words, atRepeat.days, ['a*']]);
+  const late = s.undoLast({ ...grade(start, 'known') });
+  late.words = [...late.words, word({ id: 'z', due: '2026-01-01' })];
+  assert.equal(top(late).word.id, 'a');
+});
+
+test('刪除：重複和復原都不會留下它', () => {
+  const d = s.removeWord(grade(data([word()]), 'forgot'), 'a');
+  assert.deepEqual([d.words, ids(d), d.session.undo], [[], [], null]);
+});
+
+test('連續天數', () => {
+  const days = ['2026-12-28', '2026-12-29', '2026-12-30'].map((date) => ({ date, count: 1 }));
+  assert.equal(s.streak(days, T), 3);
+  assert.equal(s.streak([...days, { date: T, count: 2 }], T), 4);
+  assert.equal(s.streak(days, '2027-01-01'), 0);
+});
+
+test('匯入：略過重複、列出缺欄位、接受程式碼框', () => {
+  const json = JSON.stringify([
+    { word: 'Confirm', zh: '確認' }, { word: 'invoice', zh: '發票', pos: 'n.' },
+    { word: 'INVOICE', zh: '發票' }, { word: 'x' }, null,
+  ]);
+  const r = t.parseImport('```json\n' + json + '\n```', [word({ word: 'confirm' })], T);
+  assert.deepEqual(r.added.map((w) => [w.word, w.stage, w.due, w.last]), [['invoice', 0, T, null]]);
+  assert.deepEqual([r.skipped, r.invalid], [['Confirm', 'INVOICE'], ['x', '第 5 筆']]);
+  assert.ok(t.parseImport('[{', [], T).error);
+  assert.ok(t.parseImport('{"a":1}', [], T).error);
+  assert.ok(t.parseImport('null', [], T).error);
+});
+
+test('匯出再匯入：進度還在', () => {
+  const d = grade(data([word({ stage: 5, lapses: 2 })]), 'known');
+  const r = t.applyImport(data([]), t.parseImport(t.exportText(d, T), [], T));
+  assert.deepEqual({ ...r.words[0], id: 'a' }, { pos: '', example: '', exampleZh: '', family: '', note: '', ...d.words[0] });
+  assert.deepEqual(r.days, d.days);
+});
+
+test('詞性和相關詞', () => {
+  assert.equal(t.posLabel('n./v.'), '名詞、動詞');
+  assert.equal(t.posLabel('slang'), 'slang');
+  assert.deepEqual(t.parseFamily('confirmation (n.) 確認；看不懂的格式'), [
+    { word: 'confirmation', pos: '名詞', zh: '確認' }, { text: '看不懂的格式' },
+  ]);
+});

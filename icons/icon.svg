@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#A9C4DB"/><g transform="translate(66 74) scale(2.72)"><path d="M72 67C90 64 116 73 114 92C112 109 91 110 82 95C76 86 72 78 72 67z" fill="#F1C569"/><path d="M71 64C75 34 99 8 121 13C139 18 137 50 119 63C104 73 83 73 71 67z" fill="#B23A45"/><circle cx="116" cy="33" r="8" fill="#FFFBEF"/><circle cx="101" cy="49" r="4.6" fill="#8FB2D0"/><circle cx="98" cy="90" r="5.5" fill="#B23A45"/><g transform="translate(140 0) scale(-1 1)"><path d="M72 67C90 64 116 73 114 92C112 109 91 110 82 95C76 86 72 78 72 67z" fill="#F1C569"/><path d="M71 64C75 34 99 8 121 13C139 18 137 50 119 63C104 73 83 73 71 67z" fill="#B23A45"/><circle cx="116" cy="33" r="8" fill="#FFFBEF"/><circle cx="101" cy="49" r="4.6" fill="#8FB2D0"/><circle cx="98" cy="90" r="5.5" fill="#B23A45"/></g><g id="fairy-body" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M65 38Q62 24 52 20M75 38Q78 24 88 20" stroke="#4B3A3A" stroke-width="2.6"/>
+      <circle cx="51" cy="19" r="3.6" fill="#B23A45"/><circle cx="89" cy="19" r="3.6" fill="#B23A45"/>
+      <rect x="62" y="58" width="16" height="46" rx="8" fill="#7B4A3E"/>
+      <path d="M66 76h8M66 86h8" stroke="#F6CF97" stroke-width="2.2"/>
+      <circle cx="70" cy="49" r="16" fill="#F6CF97"/>
+      <circle cx="60" cy="54" r="3" fill="#B23A45" fill-opacity=".35"/><circle cx="80" cy="54" r="3" fill="#B23A45" fill-opacity=".35"/>
+      <path d="M67 54.500q3 2.500 6 0" stroke="#2B2A2E" stroke-width="1.8"/>
+    </g><g id="eyes-open" fill="#2B2A2E"><circle cx="64" cy="48" r="2.2"/><circle cx="76" cy="48" r="2.2"/></g><g id="book" fill="none" stroke-linecap="round">
+      <path d="M42 78q15-5 28 2 13-7 28-2v24q-15-4-28 3-13-7-28-3z" fill="#5F8DB4"/>
+      <path d="M46 78q13-3 24 3v20q-11-5-24-2.500zM94 78q-13-3-24 3v20q11-5 24-2.500z" fill="#FFFBEF"/>
+      <path d="M51 85q7-1 13 2M51 91q7-1 13 2M89 85q-7-1-13 2M89 91q-7-1-13 2" stroke="#C9BFA8" stroke-width="1.6"/>
+    </g></g></svg>
