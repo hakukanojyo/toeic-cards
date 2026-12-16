@@ -1,5 +1,5 @@
 // 改了任何檔案就把版本號加 1，手機才會拿到新版（下次打開生效）
-const CACHE = 'toeic-cards-v1';
+const CACHE = 'toeic-cards-v2';
 const FILES = [
   './', './index.html', './style.css', './app.js', './schedule.js', './transfer.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
@@ -19,6 +19,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  if (e.request.url.endsWith('/words.json')) return; // 共用單字表一律拿最新的
   e.respondWith(caches.open(CACHE)
     .then((c) => c.match(e.request, { ignoreSearch: true }))
     .then((hit) => hit ?? fetch(e.request)));

@@ -3,7 +3,7 @@ const TEXT_FIELDS = ['word', 'pos', 'zh', 'example', 'exampleZh', 'family', 'not
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-const key = (word) => word.toLowerCase();
+export const key = (word) => word.toLowerCase();
 const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
 
 // 備份檔裡的進度；欄位不合理時當成新字處理
@@ -33,8 +33,9 @@ export function parseImport(text, words, today) {
   const list = backup ? raw.words : raw;
   if (!Array.isArray(list)) return { error: '這不是單字清單 請貼上 Claude 回的整段內容' };
 
-  const seen = new Set(words.map((w) => key(w.word)));
-  const result = { backup, added: [], skipped: [], invalid: [], days: [] };
+  // 換手機時共用單字會先進來，所以備份要能蓋掉還沒複習過的同一個字
+  const seen = new Set(words.filter((w) => !(backup && w.reviews === 0)).map((w) => key(w.word)));
+  const result = { backup, added: [], skipped: [], invalid: [], days: [], removed: [] };
   list.forEach((item, i) => {
     const w = {};
     for (const f of TEXT_FIELDS) w[f] = typeof item?.[f] === 'string' ? item[f].trim() : '';
@@ -44,9 +45,10 @@ export function parseImport(text, words, today) {
       result.skipped.push(w.word);
     } else {
       seen.add(key(w.word));
-      result.added.push({ id: newId(), ...w, ...progress(backup ? item : {}, today) });
+      result.added.push({ id: newId(), ...w, ...progress(backup ? item : {}, today), shared: backup && item.shared === true });
     }
   });
+  if (backup && Array.isArray(raw.removed)) result.removed = raw.removed.filter((r) => typeof r === 'string').map(key);
   if (backup && Array.isArray(raw.days)) {
     result.days = raw.days
       .filter((d) => DATE.test(d?.date) && int(d.count) > 0)
@@ -55,18 +57,38 @@ export function parseImport(text, words, today) {
   return result;
 }
 
-export function applyImport(data, { added, days }) {
+export function applyImport(data, { added, days, removed }) {
+  const replaced = new Set([...added.map((w) => key(w.word)), ...removed]);
   const merged = new Map(data.days.map((d) => [d.date, d.count]));
   for (const d of days) merged.set(d.date, Math.max(d.count, merged.get(d.date) ?? 0));
   return {
     ...data,
-    words: [...data.words, ...added],
+    words: [...data.words.filter((w) => w.reviews > 0 || !replaced.has(key(w.word))), ...added],
+    removed: [...new Set([...data.removed, ...removed])],
     days: [...merged].map(([date, count]) => ({ date, count })),
   };
 }
 
+// 把共用單字表併進來：新字加入、共用字的內容照表更新；刪過的字不再加回來，進度不動
+export function mergeShared(data, text, today) {
+  const { error, added } = parseImport(text, [], today);
+  if (error) return { data, count: 0 };
+  const latest = new Map(added.map((w) => [key(w.word), w]));
+  let changed = false;
+  const words = data.words.map((w) => {
+    const fresh = w.shared && latest.get(key(w.word));
+    if (!fresh || TEXT_FIELDS.every((f) => w[f] === fresh[f])) return w;
+    changed = true;
+    return { ...w, ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, fresh[f]])) };
+  });
+  const known = new Set([...data.words.map((w) => key(w.word)), ...data.removed]);
+  const fresh = added.filter((w) => !known.has(key(w.word))).map((w) => ({ ...w, shared: true }));
+  if (!changed && !fresh.length) return { data, count: 0 };
+  return { data: { ...data, words: [...words, ...fresh] }, count: fresh.length };
+}
+
 export const exportText = (data, today) =>
-  JSON.stringify({ exported: today, words: data.words, days: data.days }, null, 2);
+  JSON.stringify({ exported: today, words: data.words, days: data.days, removed: data.removed }, null, 2);
 
 const POS = {
   n: '名詞', v: '動詞', vt: '及物動詞', vi: '不及物動詞', adj: '形容詞', a: '形容詞',

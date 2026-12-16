@@ -41,7 +41,7 @@ let data;
 
 function load() {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  data = { words: [], days: [], mode: 'listen', session: S.newSession(S.localDate()), ...saved };
+  data = { words: [], days: [], removed: [], mode: 'listen', session: S.newSession(S.localDate()), ...saved };
   return rollOver();
 }
 
@@ -62,6 +62,26 @@ function commit(next) {
   }
   data = next;
   return true;
+}
+
+// 連得上網就檢查共用單字表；離線時安靜略過
+async function syncShared() {
+  let text;
+  try {
+    const res = await fetch('./words.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    text = await res.text();
+  } catch {
+    return;
+  }
+  rollOver();
+  // 新字進來時，正在看的那張卡留在最前面
+  const front = S.buildQueue(data.words, data.session)[0]?.word.id ?? null;
+  const merged = T.mergeShared(data, text, data.session.date);
+  if (merged.data === data) return;
+  if (!commit({ ...merged.data, session: { ...data.session, front } })) return;
+  if (merged.count) toast(`多了 ${merged.count} 個新單字`);
+  render();
 }
 
 let toastTimer;
@@ -280,7 +300,7 @@ function wordRow(w) {
         el('button', { type: 'button', onclick: () => { asking = null; renderWords(); } }, '留著'),
         el('button', {
           type: 'button', className: 'danger',
-          onclick: () => { asking = null; commit(S.removeWord(data, w.id)); renderWords(); },
+          onclick: () => { asking = null; commit({ ...S.removeWord(data, w.id), removed: [...data.removed, T.key(w.word)] }); renderWords(); },
         }, '刪除')));
   }
   const due = S.isDue(w, data.session.date);
@@ -446,10 +466,14 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hush();
-  else if (rollOver()) render();
+  else {
+    if (rollOver()) render();
+    syncShared();
+  }
 });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); render(); } });
 
 load();
 show('today');
+syncShared();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

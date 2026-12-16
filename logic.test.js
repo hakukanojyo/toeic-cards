@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as s from './schedule.js';
 import * as t from './transfer.js';
+import { readFileSync } from 'node:fs';
 
 const T = '2026-12-31';
 const word = (o = {}) => ({
   id: o.word ?? 'a', word: 'a', zh: '甲', stage: 0, due: T, mastered: false,
   lapses: 0, reviews: 0, last: null, added: T, ...o,
 });
-const data = (words, date = T, days = []) => ({ words, days, session: s.newSession(date) });
+const data = (words, date = T, days = []) => ({ words, days, removed: [], session: s.newSession(date) });
 const top = (d) => s.buildQueue(d.words, d.session)[0];
 const ids = (d) => s.buildQueue(d.words, d.session).map((c) => c.word.id + (c.repeat ? '*' : ''));
 const grade = (d, g) => s.rate(d, top(d), g);
@@ -106,7 +107,7 @@ test('匯入：略過重複、列出缺欄位、接受程式碼框', () => {
 test('匯出再匯入：進度還在', () => {
   const d = grade(data([word({ stage: 5, lapses: 2 })]), 'known');
   const r = t.applyImport(data([]), t.parseImport(t.exportText(d, T), [], T));
-  assert.deepEqual({ ...r.words[0], id: 'a' }, { pos: '', example: '', exampleZh: '', family: '', note: '', ...d.words[0] });
+  assert.deepEqual({ ...r.words[0], id: 'a' }, { pos: '', example: '', exampleZh: '', family: '', note: '', shared: false, ...d.words[0] });
   assert.deepEqual(r.days, d.days);
 });
 
@@ -116,4 +117,34 @@ test('詞性和相關詞', () => {
   assert.deepEqual(t.parseFamily('confirmation (n.) 確認；看不懂的格式'), [
     { word: 'confirmation', pos: '名詞', zh: '確認' }, { text: '看不懂的格式' },
   ]);
+});
+
+test('共用單字：加新字、更新內容、不動進度、刪過的不回來', () => {
+  const own = word({ id: 'o', word: 'own', zh: '自己的' });
+  const old = { ...word({ id: 's', word: 'invoice', zh: '舊', stage: 3, lapses: 2 }), shared: true };
+  const list = JSON.stringify([
+    { word: 'Own', zh: '共用的' }, { word: 'invoice', zh: '發票' }, { word: 'gone', zh: '刪過' }, { word: 'new', zh: '新' },
+  ]);
+  const start = { ...data([own, old]), removed: ['gone'] };
+  const r = t.mergeShared(start, list, T);
+  assert.equal(r.count, 1);
+  assert.deepEqual(r.data.words.map((w) => [w.word, w.zh, w.stage, w.lapses]), [
+    ['own', '自己的', 0, 0], ['invoice', '發票', 3, 2], ['new', '新', 0, 0],
+  ]);
+  assert.equal(t.mergeShared(r.data, list, T).data, r.data);
+  assert.equal(t.mergeShared(start, '<html>', T).data, start);
+});
+
+test('換手機：共用單字先進來，備份仍能放回進度和刪除紀錄', () => {
+  const list = JSON.stringify([{ word: 'invoice', zh: '發票' }, { word: 'gone', zh: '刪過' }]);
+  const phone = t.mergeShared(data([]), list, T).data;
+  const old = { ...data([{ ...word({ word: 'invoice', stage: 4, reviews: 6 }), shared: true }]), removed: ['gone'] };
+  const r = t.applyImport(phone, t.parseImport(t.exportText(old, T), phone.words, T));
+  assert.deepEqual(r.words.map((w) => [w.word, w.stage, w.shared]), [['invoice', 4, true]]);
+  assert.equal(t.mergeShared(r, list, T).count, 0);
+});
+
+test('words.json 格式正確、沒有重複', () => {
+  const r = t.parseImport(readFileSync(new URL('./words.json', import.meta.url), 'utf8'), [], T);
+  assert.deepEqual([r.error, r.skipped, r.invalid], [undefined, [], []]);
 });
