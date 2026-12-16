@@ -204,7 +204,10 @@ nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on)
 
 #avatar-sheet { width: calc(100% - 24px); max-width: 456px; margin: auto auto max(12px, env(safe-area-inset-bottom)); padding: 20px 14px 16px; border: 0; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 #avatar-sheet[open] { animation: appear .25s ease; }
-#avatar-sheet::backdrop { background: rgba(24,32,45,.45); }
+/* 不用深色遮罩：iPhone 的狀態列會跟著變黑，關掉後也不會恢復 */
+#avatar-sheet::backdrop { background: transparent; }
+#app, nav { transition: opacity .2s; }
+body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
 #avatar-sheet h2 { font-size: 18px; letter-spacing: 1.3px; text-indent: 1.3px; text-align: center; color: var(--red); padding-bottom: 12px; }
 #avatar-list { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px; }
 #avatar-list button { width: calc((100% - 24px) / 4); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 20px; font-size: 13px; font-weight: 500; letter-spacing: 0.7px; text-indent: 0.7px; }
