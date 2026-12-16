@@ -428,6 +428,18 @@ function wordRow(w) {
 }
 $('search').oninput = () => { asking = null; renderWords(); };
 
+/* ---------- 深色、淺色 ---------- */
+
+function renderTheme() {
+  applyTheme(data.theme); // 定義在 index.html 最前面
+  for (const b of $('theme').children) b.setAttribute('aria-pressed', b.dataset.themeChoice === document.documentElement.dataset.theme);
+}
+$('theme').onclick = (e) => {
+  const theme = e.target.closest('button')?.dataset.themeChoice;
+  if (theme && commit({ ...data, theme })) renderTheme();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderTheme);
+
 /* ---------- 進度 ---------- */
 
 function renderProgress() {
@@ -706,10 +718,11 @@ document.addEventListener('visibilitychange', () => {
     autoSync();
   }
 });
-window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderAvatar(); render(); } });
+window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderAvatar(); renderTheme(); render(); } });
 
 load();
 renderAvatar();
+renderTheme();
 show('today');
 autoSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

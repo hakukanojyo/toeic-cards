@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #FBF6E6; --ink: #2B2A2E; --muted: #625854; --red: #A52F3B;
   --paper: #FFFCF3; --forgot: #F8DAD3; --btn-edge: #7A1F2A; --soft-edge: #B3C6D3; --forgot-edge: #E0AFA6; --yellow-edge: #DFBE76; --known-edge: #7C9FBC; --play-edge: #3F6A8F; --field: #FFFFFF; --field-line: #D3C6A6; --gloss: rgba(255,255,255,.9);
   --shadow: rgba(80,95,125,.14); --band: #ABC8DF;
@@ -12,18 +12,17 @@
   --nav-bottom: max(18px, env(safe-area-inset-bottom));
   --nav-space: calc(var(--nav-bottom) + 76px);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #18202D; --ink: #F7F0DE; --muted: #BDC5D1; --red: #F2A69D;
-    --paper: #253146; --forgot: #5A3642; --btn-edge: #762630; --soft-edge: #18212F; --forgot-edge: #3A222B; --yellow-edge: #B08F4A; --known-edge: #284459; --play-edge: #33536F; --field: #3A4962; --field-line: #65758F; --gloss: rgba(255,255,255,.6);
-    --shadow: rgba(0,0,0,.3); --band: #3F5D7B;
-    --btn: #B23E49; --btn-ink: #FFFAEE; --play: #4F7BA3; --solid: #2A364A;
-    --soft: rgba(120,158,196,.2); --yellow: #EAC981; --known: #3F6385;
-    --track: #46536A; --dot: #536179; --blue-bar: #86ABCB;
-    --nav: #38526D; --nav-on: #FAF4E4;
-    --bg-yellow: #28292E; --bg-blue: #1E2B3D; --bg-pink: #272430;
-    --antenna: #F0DDBB; --ground: #3F6385; --page: #F3E8CE; --page-line: #CFC09C;
-  }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #18202D; --ink: #F7F0DE; --muted: #BDC5D1; --red: #F2A69D;
+  --paper: #253146; --forgot: #5A3642; --btn-edge: #762630; --soft-edge: #18212F; --forgot-edge: #3A222B; --yellow-edge: #B08F4A; --known-edge: #284459; --play-edge: #33536F; --field: #3A4962; --field-line: #65758F; --gloss: rgba(255,255,255,.6);
+  --shadow: rgba(0,0,0,.3); --band: #3F5D7B;
+  --btn: #B23E49; --btn-ink: #FFFAEE; --play: #4F7BA3; --solid: #2A364A;
+  --soft: rgba(120,158,196,.2); --yellow: #EAC981; --known: #3F6385;
+  --track: #46536A; --dot: #536179; --blue-bar: #86ABCB;
+  --nav: #38526D; --nav-on: #FAF4E4;
+  --bg-yellow: #28292E; --bg-blue: #1E2B3D; --bg-pink: #272430;
+  --antenna: #F0DDBB; --ground: #3F6385; --page: #F3E8CE; --page-line: #CFC09C;
 }
 
 * { box-sizing: border-box; }
@@ -100,8 +99,8 @@ svg { flex: none; display: block; }
 .today .back-face { align-items: stretch; text-align: left; padding: 14px 22px; }
 .back-face.card::before, .back-face.card::after { display: none; }
 .back-face.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
-.lapses { font-size: 12px; font-weight: 500; letter-spacing: 0.7px; color: var(--muted); text-align: right; margin-bottom: -6px; }
-.word-row { display: flex; align-items: center; gap: 4px; }
+.lapses { font-size: 12px; font-weight: 500; letter-spacing: 0.7px; color: var(--muted); text-align: right; margin-bottom: 4px; }
+.word-row { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
 .word-row > [lang] { font-size: min(29.5px, 294px / var(--n, 1)); font-weight: 700; line-height: 1.2; letter-spacing: 1px; }
 .poses { min-width: 0; margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .pos { white-space: nowrap; padding: 3px 10px; border-radius: 12px; background: var(--yellow); color: #2B2A2E; font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0.7px; }
@@ -187,6 +186,9 @@ em { white-space: nowrap; font-style: normal; color: var(--red); }
 .totals { padding: 18px 8px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 0; }
 .totals b { font-size: 33px; line-height: 1.2; letter-spacing: 0.7px; text-indent: 0.7px; color: var(--red); }
 .totals span { font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 1px; text-indent: 1px; color: var(--muted); }
+.theme { margin: 0 22px 20px; padding: 4px; display: flex; gap: 4px; border-radius: 25px; background: var(--nav); }
+.theme button { flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; font-size: 13px; font-weight: 500; }
+.theme [aria-pressed=true] { background: var(--nav-on); color: #A52F3B; font-weight: 700; }
 .panel { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
 .panel h2 { font-size: 16.5px; font-weight: 700; line-height: 1.4; letter-spacing: 1.3px; color: var(--red); }
 .panel p { line-height: 1.95; }
