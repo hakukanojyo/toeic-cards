@@ -130,16 +130,16 @@ function startTracking() {
 }
 const track = (name) => { if (!data.noTrack) window.clarity?.('event', name); };
 
-// 只影響這支手機；恢復時要重新載入，Clarity 才會重新開始
-function renderNoTrack() {
-  $('no-track').textContent = data.noTrack ? '已停止記錄操作 點一下恢復' : '不要記錄我的操作';
-}
-$('no-track').onclick = () => {
+// 進度頁的標題連點 5 下，切換這支手機要不要記錄（作者用來排除自己）
+let taps = [];
+$('progress-title').onclick = () => {
+  taps = [...taps.filter((t) => Date.now() - t < 3000), Date.now()];
+  if (taps.length < 5) return;
+  taps = [];
   if (!commit({ ...data, noTrack: !data.noTrack })) return;
-  renderNoTrack();
-  if (!data.noTrack) return location.reload();
-  window.clarity?.('stop');
-  toast('好 這支手機不再記錄');
+  toast(data.noTrack ? '這支手機不再記錄' : '這支手機恢復記錄');
+  if (data.noTrack) window.clarity?.('stop');
+  else setTimeout(() => location.reload(), 1500); // 重新載入，Clarity 才會重新開始
 };
 
 /* ---------- 發音 ---------- */
@@ -868,7 +868,6 @@ window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderA
 load();
 renderAvatar();
 renderTheme();
-renderNoTrack();
 startTracking();
 show('today');
 // 看過導覽但還沒加到主畫面的人，打開網址時只提醒怎麼加
