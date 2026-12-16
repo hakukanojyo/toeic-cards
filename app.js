@@ -196,6 +196,7 @@ function holdThen(button, action) {
 /* ---------- 今天 ---------- */
 
 let face = { key: null, flipped: false };
+let demo = null; // 導覽時用的示範卡，不會存起來
 
 function render() {
   if (view === 'today') renderToday();
@@ -205,7 +206,7 @@ function render() {
 }
 
 function renderToday() {
-  const { words, days, session, mode } = data;
+  const { words, days, session, mode } = demo ?? data;
   const today = session.date;
   const queue = S.buildQueue(words, session);
   const card = queue[0];
@@ -294,7 +295,7 @@ function renderFront({ word }, fresh) {
     }
   };
   if (!listen) hush();
-  else if (fresh && tapped && !partying) speakSoon(word.word);
+  else if (fresh && tapped && !partying && !demo) speakSoon(word.word);
 }
 
 function renderBack(card) {
@@ -450,17 +451,6 @@ function renderProgress() {
     [words.length - active.length, '已經熟了'],
   ];
   $('totals').replaceChildren(...totals.map(([n, label]) => el('div', {}, el('b', {}, String(n)), el('span', {}, label))));
-
-  const stages = [['新字', 0], ...S.INTERVALS.map((n, i) => [`第 ${n} 天`, i + 1])]
-    .map(([label, stage]) => [label, active.filter((w) => w.stage === stage).length]);
-  stages.push(['熟了', words.length - active.length]);
-  const max = Math.max(1, ...stages.map(([, n]) => n));
-  $('stages').replaceChildren(...stages.map(([label, n], i) => {
-    const fill = el('i');
-    fill.style.width = `${(n / max) * 100}%`;
-    return el('div', { className: 'stage' }, el('span', {}, label),
-      el('span', { className: i === 7 ? 'track mastered' : 'track' }, fill), el('span', {}, String(n)));
-  }));
 
   const worst = words.filter((w) => w.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
   $('lapse-list').replaceChildren(...(worst.length
@@ -686,6 +676,94 @@ function party(count) {
   }, at);
 }
 
+/* ---------- 新手導覽 ---------- */
+
+// 電腦回傳 null；iPad 會自稱 Mac，用觸控點分辨
+function phoneSystem() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return /Android/.test(ua) ? 'android' : null;
+}
+
+function installStep() {
+  const system = phoneSystem();
+  if (!system || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return [];
+  const ios = system === 'ios';
+  const steps = ios
+    ? [['按 ', icon('share-icon', 18), ' 分享 沒看到就先按 ⋯'], ['往下滑 選 加入主畫面'], ['按右上角的 加入']]
+    : [['按右上角的 ⋮'], ['選 加到主畫面 或 安裝'], ['照畫面按 安裝']];
+  // LINE、IG 等內建的瀏覽器不能加到主畫面
+  if (/Line\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)) steps.unshift([`先改用 ${ios ? 'Safari' : 'Chrome'} 打開這一頁`]);
+  return [{
+    title: '先加到主畫面', next: '先不加',
+    body: [el('p', {}, '之後像 App 一樣打開 再輸入密碼'), el('ol', { className: 'steps' }, ...steps.map((s) => el('li', {}, ...s)))],
+  }];
+}
+
+const TOUR = [
+  { view: 'today', target: '#modes', title: '兩種複習方式', lines: [['聽發音', '先聽再想意思'], ['看單字', '先看字再想意思']] },
+  { view: 'today', flipped: true, target: '#actions', title: '看完答案 照實選', lines: [['忘了', '今天會再出現'], ['模糊', '明天再看'], ['記得', '隔幾天再看']] },
+  { view: 'import', target: '#view-import .panel', title: '到 全部單字 點 匯入單字', lines: [['有密碼', '輸入就拿得到'], ['沒密碼', '往下滑 自己加']] },
+  { view: 'progress', target: '#view-progress > .paper', title: '每熟 10 個字 有小驚喜', lines: [['頭貼', '點一下可以換'], ['顏色', '淺色 深色 自己選']] },
+];
+
+function tour() {
+  if (demo) return;
+  hush();
+  const today = S.localDate();
+  const blank = { ...data, words: [], days: [], removed: [], session: S.newSession(today) };
+  demo = T.applyImport(blank, T.parseImport(JSON.stringify([{
+    word: 'butterfly', pos: 'n.', zh: '蝴蝶', example: 'A butterfly landed on my hand.', exampleZh: '一隻蝴蝶停在我手上。',
+  }]), [], today));
+
+  const steps = [...installStep(), ...TOUR];
+  const behind = [...document.body.children].filter((n) => n.id !== 'toast');
+  const spot = el('div', { className: 'spot' });
+  const box = el('div', { className: 'tour-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title' });
+  const stage = el('div', { className: 'tour' }, spot, box);
+  for (const node of behind) node.inert = true;
+  document.documentElement.classList.add('touring');
+  document.body.append(stage);
+  let i = 0;
+
+  const place = () => {
+    const r = steps[i].target && document.querySelector(steps[i].target).getBoundingClientRect();
+    spot.style.cssText = r
+      ? `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`
+      : `left:50%;top:50%;width:0;height:0`;
+    const below = r && r.top + r.height / 2 < innerHeight / 2;
+    box.style.cssText = !r ? 'top:50%;translate:0 -50%' : below ? `top:${r.bottom + 22}px` : `bottom:${innerHeight - r.top + 22}px`;
+  };
+  const finish = () => {
+    removeEventListener('resize', place);
+    for (const node of behind) node.inert = false;
+    document.documentElement.classList.remove('touring');
+    stage.remove();
+    demo = null;
+    face.key = null;
+    commit({ ...data, toured: true });
+    show('today');
+  };
+  const go = () => {
+    const step = steps[i];
+    const last = i === steps.length - 1;
+    show(step.view ?? 'today');
+    if (step.flipped) { face.flipped = true; renderToday(); }
+    const next = el('button', { type: 'button', className: 'primary', onclick: () => { if (last) finish(); else { i += 1; go(); } } }, last ? '開始' : step.next ?? '下一步');
+    box.replaceChildren(
+      el('h2', { id: 'tour-title' }, step.title),
+      ...(step.body ?? [el('dl', {}, ...step.lines.map(([b, t]) => el('div', {}, el('dt', {}, b), el('dd', {}, t))))]),
+      next,
+      el('div', { className: 'tour-foot' }, el('span', {}, `${i + 1} / ${steps.length}`),
+        last ? '' : el('button', { type: 'button', onclick: finish }, '跳過')));
+    place();
+    next.focus({ preventScroll: true });
+  };
+  addEventListener('resize', place);
+  go();
+}
+$('tour-again').onclick = tour;
+
 /* ---------- 切換畫面 ---------- */
 
 let view = 'today';
@@ -724,5 +802,6 @@ load();
 renderAvatar();
 renderTheme();
 show('today');
+if (!data.toured) tour();
 autoSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
