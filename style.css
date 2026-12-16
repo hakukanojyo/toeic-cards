@@ -89,7 +89,7 @@ button.avatar:active { scale: .94; }
 @keyframes appear { from { opacity: 0; translate: 0 6px; } }
 .listen, .read { gap: 22px; }
 .deco { position: absolute; }
-.play { flex: none; width: 144px; height: 144px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFFDF6; background: var(--play); --edge: var(--play-edge); --thick: 7px; }
+.play { flex: none; width: 144px; height: 144px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFFDF6; background: var(--play); --edge: var(--play-edge); --thick: 4px; }
 .play svg { width: 46%; height: 46%; }
 .hint { font-size: 18px; font-weight: 500; letter-spacing: 1.7px; text-indent: 1.7px; word-spacing: 3px; }
 .spelling { min-height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: center; }
@@ -216,8 +216,8 @@ nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on)
 .toast:empty { display: none; }
 
 /* 按鈕：左上角白色亮點，底下有一層實色厚度，按下去會陷進去 */
-.primary, .soft, .grade, .play, .chip { position: relative; overflow: visible; margin-bottom: var(--thick, 4px); box-shadow: 0 var(--thick, 4px) 0 var(--edge, var(--soft-edge)); transition: translate .12s, box-shadow .12s; }
-:is(.primary, .soft, .grade, .play, .chip):active { translate: 0 calc(var(--thick, 4px) - 1px); box-shadow: 0 1px 0 var(--edge, var(--soft-edge)); }
+.primary, .soft, .grade, .play, .chip { position: relative; overflow: visible; margin-bottom: var(--thick, 2px); box-shadow: 0 var(--thick, 2px) 0 var(--edge, var(--soft-edge)); transition: translate .12s, box-shadow .12s; }
+:is(.primary, .soft, .grade, .play, .chip):active { translate: 0 calc(var(--thick, 2px) - 1px); box-shadow: 0 1px 0 var(--edge, var(--soft-edge)); }
 :is(.primary, .soft, .grade, .play)::before, :is(.primary, .soft, .grade, .play)::after { content: ''; position: absolute; border-radius: 50%; background: var(--gloss); pointer-events: none; }
 :is(.primary, .soft, .grade)::before { left: 20px; top: 9px; width: 13px; height: 6px; rotate: -24deg; }
 :is(.primary, .soft, .grade)::after { left: 14px; top: 17px; width: 5px; height: 5px; }
