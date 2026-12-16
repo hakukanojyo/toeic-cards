@@ -153,6 +153,34 @@ document.addEventListener('click', () => {
   synth.speak(silent);
 }, true);
 
+/* ---------- 按鈕按下去 ---------- */
+
+// iPhone 輕點時 :active 會慢半拍，所以自己在碰到的瞬間加上；輕點也至少停留一下才看得到
+const PRESS = 120;
+document.addEventListener('pointerdown', (e) => {
+  const button = e.target.closest('button:not(:disabled)');
+  if (!button) return;
+  button.classList.add('pressed');
+  const start = performance.now();
+  const release = () => {
+    removeEventListener('pointerup', release);
+    removeEventListener('pointercancel', release);
+    setTimeout(() => button.classList.remove('pressed'), Math.max(0, PRESS - (performance.now() - start)));
+  };
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+});
+
+// 按了會換卡的按鈕：先陷著，動畫看得到了再換
+function holdThen(button, action) {
+  button.classList.add('held');
+  $('view-today').inert = true;
+  setTimeout(() => {
+    $('view-today').inert = false;
+    action();
+  }, PRESS);
+}
+
 /* ---------- 今天 ---------- */
 
 let face = { key: null, flipped: false };
@@ -231,11 +259,14 @@ function renderPhrase(word) {
 function renderFront({ word }, fresh) {
   $('actions').replaceChildren(el('button', {
     type: 'button', className: 'primary',
-    onclick: () => {
-      face.flipped = true;
-      renderToday();
-      $('card').querySelector('.zh').focus();
-      if (word.blank && data.mode === 'listen') speakSoon(word.word);
+    onclick: (e) => {
+      if ($('view-today').inert) return;
+      holdThen(e.currentTarget, () => {
+        face.flipped = true;
+        renderToday();
+        $('card').querySelector('.zh')?.focus();
+        if (word.blank && data.mode === 'listen' && view === 'today') speakSoon(word.word);
+      });
     },
   }, '翻面看答案'));
   if (word.blank) return renderPhrase(word);
@@ -297,14 +328,11 @@ function renderBack(card) {
       if (!commit(S.withCelebration(data, S.rate(data, card, grade)))) return;
       // 進度先存好，等按鈕按下去的動畫跑完再換下一張
       hush();
-      e.currentTarget.classList.add('pressed');
-      $('view-today').inert = true;
-      setTimeout(() => {
-        $('view-today').inert = false;
+      holdThen(e.currentTarget, () => {
         face.key = null;
         if (data.celebrated !== before) party(data.celebrated);
         else render();
-      }, 200);
+      });
     },
   }, label)));
 
