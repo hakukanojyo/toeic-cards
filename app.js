@@ -32,6 +32,18 @@ function setEnglish(node, text) {
   node.style.setProperty('--n', Math.max(...text.split(/[\s-]+/).map((t) => t.length)));
   return node;
 }
+// 中文在詞和詞之間標上可以換行的位置，同一個詞就不會被拆成兩行
+const segmenter = window.Intl?.Segmenter && new Intl.Segmenter('zh-TW', { granularity: 'word' });
+function zh(text) {
+  if (!segmenter || !text) return text ?? '';
+  let out = '';
+  let before = false;
+  for (const { segment, isWordLike } of segmenter.segment(text)) {
+    out += (before && isWordLike && !/^[的了嗎呢吧]/.test(segment) ? '\u200b' : '') + segment;
+    before = isWordLike;
+  }
+  return out.replace(/…+/g, '\u2060$&\u2060'); // 「使…有資格」不從刪節號斷開
+}
 const english = (text) => setEnglish(el('span', { lang: 'en' }), text);
 const monthDay = (s) => { const d = S.parseDate(s); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const weekday = (s) => `星期${WEEKDAYS[S.parseDate(s).getDay()]}`;
@@ -252,7 +264,7 @@ function renderPhrase(word) {
   const f = showCard('tpl-phrase', 'read');
   const [before, after] = T.splitBlank(word);
   setEnglish(f('word'), word.word).replaceChildren(before, el('i', { className: 'gap', role: 'img', 'aria-label': '空格' }), after);
-  f('zh').textContent = word.zh;
+  f('zh').textContent = zh(word.zh);
   hush(); // 念出來就等於說出答案，翻面才念
 }
 
@@ -294,24 +306,24 @@ function renderBack(card) {
     f('word').classList.add('phrase-back');
     f('word').replaceChildren(before, el('em', {}, word.blank), after);
   }
-  f('zh').textContent = word.zh;
+  f('zh').textContent = zh(word.zh);
   f('zh').classList.toggle('long', word.zh.length > 7);
-  const optional = (name, text) => { if (text) f(name).textContent = text; else f(name).remove(); };
+  const optional = (name, text) => { if (text) f(name).textContent = zh(text); else f(name).remove(); };
   optional('lapses', word.lapses > 0 && `這個字忘過 ${word.lapses} 次`);
   optional('pos', T.posLabel(word.pos));
   optional('note', word.note);
   optional('synonyms', word.synonyms);
   if (!word.synonyms) f('synonym-row').remove();
-  f('exampleZh').textContent = word.exampleZh;
+  f('exampleZh').textContent = zh(word.exampleZh);
   if (word.example) f('example').textContent = word.example;
   else f('example').closest('.example').remove();
   const usage = T.parseUsage(word.usage);
   if (!usage.length) f('usage').remove();
   else f('usage').append(...usage.map((u) => el('button', { type: 'button', onclick: () => speak(u.say) },
-    el('span', { lang: 'en' }, ...u.en.map((p) => (p.mark ? el('em', {}, p.text) : p.text))), el('span', {}, u.zh), icon('speaker', 20))));
+    el('div', {}, el('span', { lang: 'en' }, ...u.en.map((p) => (p.mark ? el('em', {}, p.text) : p.text))), el('span', {}, zh(u.zh))), icon('speaker', 20))));
   f('family')?.append(...T.parseFamily(word.family).map((m) => (m.text
-    ? el('div', { className: 't14' }, m.text)
-    : el('div', {}, english(m.word), el('small', {}, m.pos), el('span', { className: 'fzh' }, m.zh)))));
+    ? el('div', { className: 't14' }, zh(m.text))
+    : el('div', {}, english(m.word), el('small', {}, m.pos), el('span', { className: 'fzh' }, zh(m.zh))))));
 
   $('card').onclick = (e) => {
     const action = e.target.closest('[data-do]')?.dataset.do;
@@ -467,7 +479,7 @@ $('unlock-form').onsubmit = async (e) => {
 };
 
 const importResult = $('import-result');
-const line = (text) => el('p', { className: 't14 muted' }, text);
+const line = (text) => el('p', { className: 't14 muted' }, zh(text));
 
 $('import-text').oninput = () => { importResult.hidden = true; };
 $('import-check').onclick = () => {
