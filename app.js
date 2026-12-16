@@ -170,6 +170,7 @@ function showCard(tpl, className) {
   next.className = `glass card ${className}`;
   next.append($(tpl).content.cloneNode(true));
   card.replaceWith(next);
+  renderAvatar();
   return (name) => next.querySelector(`[data-f="${name}"]`);
 }
 
@@ -446,7 +447,8 @@ const AVATARS = {
 const sheet = $('avatar-sheet');
 
 function renderAvatar() {
-  for (const use of document.querySelectorAll('.avatar > svg use')) use.setAttribute('href', `#avatar-${data.avatar}`);
+  document.documentElement.dataset.avatar = data.avatar;
+  for (const use of document.querySelectorAll('.avatar > svg use, .scene-avatar')) use.setAttribute('href', `#avatar-${data.avatar}`);
 }
 for (const b of document.querySelectorAll('.avatar')) {
   b.onclick = () => {
