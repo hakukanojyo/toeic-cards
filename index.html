@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="多益單字">
+<meta name="robots" content="noindex">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
@@ -118,7 +119,16 @@
   <section id="view-import" class="view stack" hidden>
     <div class="glass"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
     <section class="glass panel">
-      <h2>怎麼加單字</h2>
+      <h2>用密碼拿單字</h2>
+      <p id="unlocked" class="muted" hidden>已經解鎖 有新單字會自動出現</p>
+      <form id="unlock-form">
+        <label class="sr" for="password">密碼</label>
+        <input id="password" type="text" placeholder="輸入密碼" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="primary">解鎖</button>
+      </form>
+    </section>
+    <section class="glass panel">
+      <h2>加自己的單字</h2>
       <ol class="steps">
         <li>按下面的按鈕 複製說明</li>
         <li>到 Claude 聊天 貼上說明 再傳單字書的照片</li>
@@ -217,7 +227,7 @@
     <path d="M26 60Q28.200 67.800 36 70Q28.200 72.200 26 80Q23.800 72.200 16 70Q23.800 67.800 26 60z" fill="#F1C569"/>
     <path d="M236 84Q237.800 90.200 244 92Q237.800 93.800 236 100Q234.200 93.800 228 92Q234.200 90.200 236 84z" fill="var(--red)"/>
   </svg>
-  <div><h2>這一頁還空著</h2><p class="muted">把單字書拍給 Claude<br>再把整理好的內容貼進來</p></div>
+  <div><h2>這一頁還空著</h2><p class="muted">輸入密碼就能拿到單字<br>也可以貼上自己整理的</p></div>
 </template>
 
 <script type="module" src="./app.js"></script>

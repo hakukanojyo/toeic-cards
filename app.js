@@ -1,5 +1,6 @@
 import * as S from './schedule.js';
 import * as T from './transfer.js';
+import { unlock } from './crypt.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'toeic-cards';
@@ -64,23 +65,39 @@ function commit(next) {
   return true;
 }
 
-// 連得上網就檢查共用單字表；離線時安靜略過
-async function syncShared() {
+// 單字表是加密的，要有密碼才拿得到。回傳 'ok'、'offline' 或 'wrong'
+async function syncShared(password = data.password) {
+  if (!password) return 'wrong';
+  let locked;
+  try {
+    const res = await fetch('./words.locked.json', { cache: 'no-cache' });
+    if (!res.ok) return 'offline';
+    locked = await res.json();
+  } catch {
+    return 'offline';
+  }
+  if (password === data.password && locked.iv === data.version) return 'ok'; // 沒有更新就不用重新解密
   let text;
   try {
-    const res = await fetch('./words.json', { cache: 'no-cache' });
-    if (!res.ok) return;
-    text = await res.text();
+    text = await unlock(locked, password);
   } catch {
-    return;
+    return 'wrong';
   }
   rollOver();
   // 新字進來時，正在看的那張卡留在最前面
   const front = S.buildQueue(data.words, data.session)[0]?.word.id ?? null;
   const merged = T.mergeShared(data, text, data.session.date);
-  if (merged.data === data) return;
-  if (!commit({ ...merged.data, session: { ...data.session, front } })) return;
+  if (!commit({ ...merged.data, password, version: locked.iv, session: { ...data.session, front } })) return 'offline';
   if (merged.count) toast(`多了 ${merged.count} 個新單字`);
+  render();
+  return 'ok';
+}
+
+// 打開 App 時在背景檢查；密碼被換掉就請使用者重新輸入
+async function autoSync() {
+  if (!data.password || await syncShared() !== 'wrong') return;
+  commit({ ...data, password: null, version: null });
+  toast('密碼換過了 請到匯入單字重新輸入');
   render();
 }
 
@@ -129,6 +146,7 @@ function render() {
   if (view === 'today') renderToday();
   if (view === 'words') renderWords();
   if (view === 'progress') renderProgress();
+  if (view === 'import') renderUnlock();
 }
 
 function renderToday() {
@@ -351,6 +369,26 @@ function renderProgress() {
 
 /* ---------- 匯入 ---------- */
 
+function renderUnlock() {
+  $('unlocked').hidden = !data.password;
+  $('unlock-form').hidden = !!data.password;
+}
+
+$('unlock-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const password = $('password').value.trim();
+  if (!password) return $('password').focus();
+  const button = e.target.querySelector('button');
+  button.disabled = true;
+  const before = data.words.length;
+  const result = await syncShared(password);
+  button.disabled = false;
+  if (result === 'offline') return toast('連不上 等一下再試');
+  if (result === 'wrong') return toast('密碼不對 再看一次');
+  $('password').value = '';
+  if (data.words.length === before) toast('解鎖了 目前沒有新單字');
+};
+
 const importResult = $('import-result');
 const line = (text) => el('p', { className: 't14 muted' }, text);
 
@@ -493,7 +531,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hush();
   else {
     if (rollOver()) render();
-    syncShared();
+    autoSync();
   }
 });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderAvatar(); render(); } });
@@ -501,5 +539,5 @@ window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderA
 load();
 renderAvatar();
 show('today');
-syncShared();
+autoSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as s from './schedule.js';
 import * as t from './transfer.js';
-import { readFileSync } from 'node:fs';
+import { lock, unlock } from './crypt.js';
 
 const T = '2026-12-31';
 const word = (o = {}) => ({
@@ -144,7 +144,9 @@ test('換手機：共用單字先進來，備份仍能放回進度和刪除紀�
   assert.equal(t.mergeShared(r, list, T).count, 0);
 });
 
-test('words.json 格式正確、沒有重複', () => {
-  const r = t.parseImport(readFileSync(new URL('./words.json', import.meta.url), 'utf8'), [], T);
-  assert.deepEqual([r.error, r.skipped, r.invalid], [undefined, [], []]);
+test('單字表加密：密碼對才解得開，大小寫和連字號不計較', async () => {
+  const locked = await lock('[{"word":"invoice","zh":"發票"}]', 'abcd-efgh');
+  assert.ok(!JSON.stringify(locked).includes('invoice'));
+  assert.equal(await unlock(locked, 'ABCD efgh'), '[{"word":"invoice","zh":"發票"}]');
+  await assert.rejects(unlock(locked, 'abcd-efgx'));
 });
