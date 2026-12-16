@@ -123,11 +123,24 @@ function toast(text) {
 /* ---------- 使用情形 ---------- */
 
 // Microsoft Clarity：只記操作，不記內容。整頁預設遮住（index.html 的 data-clarity-mask），事件名稱也不能帶單字
-if (location.hostname === 'hakukanojyo.github.io') {
+function startTracking() {
+  if (data.noTrack || location.hostname !== 'hakukanojyo.github.io') return;
   window.clarity ??= (...args) => { (window.clarity.q ??= []).push(args); };
   document.head.append(el('script', { async: true, src: 'https://www.clarity.ms/tag/zu1ybffl04' }));
 }
-const track = (name) => window.clarity?.('event', name);
+const track = (name) => { if (!data.noTrack) window.clarity?.('event', name); };
+
+// 只影響這支手機；恢復時要重新載入，Clarity 才會重新開始
+function renderNoTrack() {
+  $('no-track').textContent = data.noTrack ? '已停止記錄操作 點一下恢復' : '不要記錄我的操作';
+}
+$('no-track').onclick = () => {
+  if (!commit({ ...data, noTrack: !data.noTrack })) return;
+  renderNoTrack();
+  if (!data.noTrack) return location.reload();
+  window.clarity?.('stop');
+  toast('好 這支手機不再記錄');
+};
 
 /* ---------- 發音 ---------- */
 
@@ -462,6 +475,8 @@ $('search').oninput = () => { asking = null; renderWords(); };
 
 function renderTheme() {
   applyTheme(data.theme); // 定義在 index.html 最前面
+  const edge = document.querySelector('.edge');
+  edge.replaceWith(edge.cloneNode()); // 換一個新的，讓 iPhone 重新取狀態列的顏色
   for (const b of $('theme').children) b.setAttribute('aria-pressed', b.dataset.themeChoice === document.documentElement.dataset.theme);
 }
 $('theme').onclick = (e) => {
@@ -631,7 +646,16 @@ const AVATARS = {
   butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', cat: '醜貓咪', elephant: '醜大象',
   'braised-pork-rice': '怪滷肉飯',
 };
-const sheet = $('avatar-sheet');
+const layer = $('avatar-layer');
+
+function toggleSheet(open) {
+  if (open === !layer.hidden) return;
+  layer.style.top = `${scrollY}px`;
+  layer.hidden = !open;
+  for (const node of document.body.children) if (node !== layer && !node.matches('#toast, .edge')) node.inert = open;
+  document.documentElement.classList.toggle('touring', open); // 後面不能捲動
+  (open ? $('avatar-list').querySelector('[aria-pressed=true]') : document.querySelector('button.avatar')).focus({ preventScroll: true });
+}
 
 function renderAvatar() {
   document.documentElement.dataset.avatar = data.avatar;
@@ -640,17 +664,18 @@ function renderAvatar() {
 // 只有進度頁的頭貼是按鈕
 document.querySelector('button.avatar').onclick = () => {
   $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
-    type: 'button', 'aria-pressed': id === data.avatar, autofocus: id === data.avatar, // 不指定的話會選到第一個
+    type: 'button', 'aria-pressed': id === data.avatar,
     onclick: (e) => {
-      if (!commit({ ...data, avatar: id })) return sheet.close();
+      if (!commit({ ...data, avatar: id })) return toggleSheet(false);
       renderAvatar();
       for (const other of $('avatar-list').children) other.setAttribute('aria-pressed', other === e.currentTarget);
-      setTimeout(() => sheet.close(), 350); // 讓外框先跑到新選的那隻
+      setTimeout(() => toggleSheet(false), 350); // 讓外框先跑到新選的那隻
     },
   }, icon(`avatar-${id}`, 64), name)));
-  sheet.showModal();
+  toggleSheet(true);
 };
-sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); }; // 點旁邊就關掉
+layer.onclick = (e) => { if (e.target === layer) toggleSheet(false); }; // 點旁邊就關掉
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleSheet(false); });
 
 /* ---------- 彩蛋 ---------- */
 
@@ -751,7 +776,7 @@ function tour(steps) {
     word: 'butterfly', pos: 'n.', zh: '蝴蝶', example: 'A butterfly landed on my hand.', exampleZh: '一隻蝴蝶停在我手上。',
   }]), [], today));
 
-  const behind = [...document.body.children].filter((n) => n.id !== 'toast');
+  const behind = [...document.body.children].filter((n) => !n.matches('#toast, .edge'));
   const spot = el('div', { className: 'spot' });
   const box = el('div', { className: 'tour-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title' });
   const stage = el('div', { className: 'tour' }, spot, box);
@@ -843,6 +868,8 @@ window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderA
 load();
 renderAvatar();
 renderTheme();
+renderNoTrack();
+startTracking();
 show('today');
 // 看過導覽但還沒加到主畫面的人，打開網址時只提醒怎麼加
 const firstSteps = [...installStep(), ...(data.toured ? [] : TOUR)];

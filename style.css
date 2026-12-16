@@ -143,7 +143,8 @@ em { white-space: nowrap; font-style: normal; color: var(--red); }
 .next b { font-size: 16.5px; letter-spacing: 1.3px; }
 
 .undo { align-self: center; height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink); }
-.undo span, #add-form summary { text-decoration: underline; text-underline-offset: 4px; }
+.text-btn { align-self: center; min-height: 44px; padding: 0 14px; font-size: 12px; color: var(--muted); }
+.text-btn, .undo span, #add-form summary { text-decoration: underline; text-underline-offset: 4px; }
 .undo:disabled { opacity: .4; cursor: default; }
 .actions { display: flex; gap: 10px; }
 a.soft { color: inherit; display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -223,12 +224,12 @@ nav button { flex: 1; height: 54px; border-radius: 27px; display: flex; flex-dir
 nav svg { width: 22px; height: 22px; }
 nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on); box-shadow: 0 2px 6px var(--shadow); }
 
-#avatar-sheet { width: calc(100% - 24px); max-width: 456px; margin: auto auto max(12px, env(safe-area-inset-bottom)); padding: 20px 14px 16px; border: 0; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
-#avatar-sheet[open] { animation: appear .25s ease; }
-/* 不用深色遮罩：iPhone 的狀態列會跟著變黑，關掉後也不會恢復 */
-#avatar-sheet::backdrop { background: transparent; }
+/* 不用 dialog 的彈出視窗，也不用深色遮罩：iPhone 的狀態列會卡在舊的顏色 */
+.layer { position: absolute; z-index: 2; left: 0; right: 0; height: 100vh; height: 100dvh; display: flex; align-items: flex-end; justify-content: center; }
+#avatar-sheet { width: calc(100% - 24px); max-width: 456px; margin: 0 0 max(12px, env(safe-area-inset-bottom)); padding: 20px 14px 16px; border: 0; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#avatar-sheet { animation: appear .25s ease; }
 #app, nav { transition: opacity .2s; }
-body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
+body:has(#avatar-layer:not([hidden])) :is(#app, nav) { opacity: .35; }
 #avatar-sheet h2 { font-size: 16.5px; letter-spacing: 1.3px; text-indent: 1.3px; text-align: center; color: var(--red); padding-bottom: 12px; }
 #avatar-list { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px; }
 #avatar-list button { width: calc((100% - 24px) / 4); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 20px; font-size: 12px; font-weight: 500; letter-spacing: 0.7px; text-indent: 0.7px; }
