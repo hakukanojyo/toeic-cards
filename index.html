@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>多益單字複習</title>
+<title>曲線複習</title>
 <meta name="theme-color" content="#FBF6E6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18202D" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="多益單字">
+<meta name="apple-mobile-web-app-title" content="曲線複習">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -58,7 +58,7 @@
 
   <!-- 今天 -->
   <section id="view-today" class="view today" hidden>
-    <header class="glass">
+    <header class="paper">
       <div class="band"><h1 id="today-date"></h1><span id="today-weekday" class="t14"></span>
         <button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
       <div id="today-stats" class="stats">
@@ -76,7 +76,7 @@
       <button type="button" data-mode="read"><span>看單字</span></button>
     </div>
 
-    <main id="card" class="glass card"></main>
+    <main id="card" class="paper card"></main>
 
     <button type="button" id="undo" class="undo"><svg width="16" height="16" aria-hidden="true"><use href="#undo-icon"/></svg><span>復原上一張</span></button>
     <div id="actions" class="actions"></div>
@@ -85,7 +85,7 @@
   <!-- 全部單字 -->
   <section id="view-words" class="view" hidden>
     <header>
-      <div class="glass">
+      <div class="paper">
         <div class="band"><h1>全部單字</h1><span id="words-count" class="t14"></span>
           <button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
         <div class="split"><button type="button" data-view="import">匯入單字</button><button type="button" data-view="export">匯出全部</button></div>
@@ -94,18 +94,18 @@
         <span class="sr">搜尋單字</span><input id="search" type="search" placeholder="找一個字 英文或中文" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
       <div id="filters" class="filters" role="group" aria-label="篩選"></div>
     </header>
-    <main id="word-list" class="glass list"></main>
+    <main id="word-list" class="paper list"></main>
   </section>
 
   <!-- 進度 -->
   <section id="view-progress" class="view stack" hidden>
-    <div class="glass">
+    <div class="paper">
       <div class="band"><h1>進度</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
       <div id="totals" class="totals"></div>
     </div>
-    <section class="glass panel"><h2>走到哪一關</h2><div id="stages"></div></section>
-    <section class="glass panel" id="lapse-panel"><h2>最常忘的 10 個字</h2><ol id="lapse-list"></ol></section>
-    <section class="glass panel"><h2>為什麼是這幾天</h2>
+    <section class="paper panel"><h2>走到哪一關</h2><div id="stages"></div></section>
+    <section class="paper panel" id="lapse-panel"><h2>最常忘的 10 個字</h2><ol id="lapse-list"></ol></section>
+    <section class="paper panel"><h2>為什麼是這幾天</h2>
       <p>快忘記的時候再看一次<br>會記得更久<br>所以每個字會在這幾天回來<br>第 1、2、4、7、15、30 天</p>
       <ul class="legend">
         <li><i style="background:var(--blue-bar)"></i><b>記得</b><span>走到下一關</span></li>
@@ -117,8 +117,8 @@
 
   <!-- 匯入 -->
   <section id="view-import" class="view stack" hidden>
-    <div class="glass"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
-    <section class="glass panel">
+    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯入單字</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
+    <section class="paper panel">
       <h2>用密碼拿單字</h2>
       <p id="unlocked" class="muted" hidden>已經解鎖 有新單字會自動出現</p>
       <form id="unlock-form">
@@ -127,7 +127,7 @@
         <button class="primary">解鎖</button>
       </form>
     </section>
-    <section class="glass panel">
+    <section class="paper panel">
       <h2>加自己的單字</h2>
       <ol class="steps">
         <li>按下面的按鈕 複製說明</li>
@@ -136,18 +136,18 @@
       </ol>
       <button type="button" id="prompt-copy" class="soft">複製給 Claude 的說明</button>
     </section>
-    <section class="glass panel">
+    <section class="paper panel">
       <label for="import-text"><h2>貼上 Claude 回的內容</h2></label>
       <textarea id="import-text" rows="9" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="長按這裡 貼上"></textarea>
       <button type="button" id="import-check" class="primary">預覽</button>
     </section>
-    <section id="import-result" class="glass panel" aria-live="polite" hidden></section>
+    <section id="import-result" class="paper panel" aria-live="polite" hidden></section>
   </section>
 
   <!-- 匯出 -->
   <section id="view-export" class="view stack" hidden>
-    <div class="glass"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
-    <section class="glass panel">
+    <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div></div>
+    <section class="paper panel">
       <label for="export-text"><h2>單字和複習進度</h2></label>
       <p class="muted">可以貼給 Claude 看常忘哪些字<br>換手機時 貼回匯入就能接著複習</p>
       <textarea id="export-text" rows="9" readonly></textarea>

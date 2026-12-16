@@ -185,7 +185,7 @@ function renderToday() {
 function showCard(tpl, className) {
   const card = $('card');
   const next = card.cloneNode(false); // 換新節點，進場動畫才會重播
-  next.className = `glass card ${className}`;
+  next.className = `paper card ${className}`;
   next.append($(tpl).content.cloneNode(true));
   card.replaceWith(next);
   renderAvatar();
@@ -249,7 +249,7 @@ function renderBack(card) {
 
   const grades = [['forgot', '忘了'], ['fuzzy', '模糊'], ['known', '記得']];
   $('actions').replaceChildren(...grades.map(([grade, label]) => el('button', {
-    type: 'button', className: `glass grade ${grade}`,
+    type: 'button', className: `paper grade ${grade}`,
     onclick: () => {
       if (rollOver()) return render();
       const before = data.celebrated;
@@ -343,14 +343,11 @@ $('search').oninput = () => { asking = null; renderWords(); };
 /* ---------- 進度 ---------- */
 
 function renderProgress() {
-  const { words, session } = data;
+  const { words } = data;
   const active = words.filter((w) => !w.mastered);
-  const weekEnd = S.addDays(session.date, 6);
   const totals = [
     [words.length, '全部單字'],
     [words.length - active.length, '已經熟了'],
-    [active.length, '複習中'],
-    [active.filter((w) => w.due <= weekEnd).length, '接下來 7 天要複習'],
   ];
   $('totals').replaceChildren(...totals.map(([n, label]) => el('div', {}, el('b', {}, String(n)), el('span', {}, label))));
 
@@ -431,7 +428,7 @@ $('import-check').onclick = () => {
   }
 };
 
-const CLAUDE_PROMPT = `請把我接下來傳的多益單字書照片，整理成 JSON 陣列，放在一個程式碼區塊裡，不要加其他文字。每個單字一筆，格式如下：
+const CLAUDE_PROMPT = `請把我接下來傳的單字書照片，整理成 JSON 陣列，放在一個程式碼區塊裡，不要加其他文字。每個單字一筆，格式如下：
 [
   {
     "word": "confirm",
@@ -469,7 +466,7 @@ $('export-copy').onclick = async () => {
   }
 };
 $('export-file').onclick = async () => {
-  const name = `toeic-${data.session.date}.json`;
+  const name = `words-${data.session.date}.json`;
   const file = new File([$('export-text').value], name, { type: 'application/json' });
   // iPhone 加到主畫面後不能直接下載，改走分享選單
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
@@ -484,7 +481,8 @@ $('export-file').onclick = async () => {
 /* ---------- 換頭貼 ---------- */
 
 const AVATARS = {
-  butterfly: '蝴蝶', monkey: '猴子', giraffe: '長頸鹿', dog: '狗狗', cat: '貓咪', elephant: '大象', 'braised-pork-rice': '滷肉飯',
+  butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', cat: '醜貓咪', elephant: '醜大象',
+  'braised-pork-rice': '莫名其妙\u200b滷肉飯',
 };
 const sheet = $('avatar-sheet');
 
@@ -495,10 +493,12 @@ function renderAvatar() {
 for (const b of document.querySelectorAll('.avatar')) {
   b.onclick = () => {
     $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
-      type: 'button', 'aria-pressed': id === data.avatar,
-      onclick: () => {
-        if (commit({ ...data, avatar: id })) renderAvatar();
-        sheet.close();
+      type: 'button', 'aria-pressed': id === data.avatar, autofocus: id === data.avatar, // 不指定的話會選到第一個
+      onclick: (e) => {
+        if (!commit({ ...data, avatar: id })) return sheet.close();
+        renderAvatar();
+        for (const other of $('avatar-list').children) other.setAttribute('aria-pressed', other === e.currentTarget);
+        setTimeout(() => sheet.close(), 350); // 讓外框先跑到新選的那隻
       },
     }, icon(`avatar-${id}`, 64), name)));
     sheet.showModal();

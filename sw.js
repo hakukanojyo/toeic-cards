@@ -1,8 +1,8 @@
 // 改了任何檔案就把版本號加 1，手機才會拿到新版（下次打開生效）
-const CACHE = 'toeic-cards-v6';
+const CACHE = 'toeic-cards-v7';
 const FILES = [
   './', './index.html', './style.css', './app.js', './schedule.js', './transfer.js', './crypt.js',
-  './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+  './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
 ];
 
 self.addEventListener('install', (e) => {
