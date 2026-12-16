@@ -33,11 +33,29 @@ export function newSession(date) {
   return { date, repeats: [], front: null, undo: null };
 }
 
+// 新字每天最多 20 個，其餘排隊；手動加的字（own）當天就出現，不佔名額
+export const DAILY_NEW = 20;
+const isNew = (w) => !w.reviews && !w.mastered && !w.own;
+
+// 還沒輪到的新字。片語跟著前面的單字一起排，不拆到兩天；自己匯入的先於共用的
+export function waitingIds(words, session) {
+  const fresh = words.filter(isNew);
+  const groups = [];
+  for (const w of [...fresh.filter((w) => !w.shared), ...fresh.filter((w) => w.shared)]) {
+    if (w.blank && groups.length) groups.at(-1).push(w.id);
+    else groups.push([w.id]);
+  }
+  let left = DAILY_NEW - (session.learned ?? 0);
+  const stop = groups.findIndex((g) => (left -= g.length) < 0);
+  return new Set(stop < 0 ? [] : groups.slice(stop).flat());
+}
+
 // 今天要看的卡，repeats 是「忘了」之後要再出現一次的字
 export function buildQueue(words, session) {
   const { date, repeats, front } = session;
+  const waiting = waitingIds(words, session);
   const queue = words
-    .filter((w) => isDue(w, date) && w.last !== date)
+    .filter((w) => isDue(w, date) && w.last !== date && !waiting.has(w.id))
     // 同一天到期時片語排在單字後面，才不會剛看完答案就考
     .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : !!a.blank - !!b.blank || b.lapses - a.lapses))
     .map((w) => ({ word: w, repeat: false }));
@@ -66,7 +84,7 @@ export function rate(data, card, grade) {
   const { words, days, session } = data;
   const today = session.date;
   const before = card.word;
-  const undo = { word: before, count: countOn(days, today), repeats: session.repeats };
+  const undo = { word: before, count: countOn(days, today), repeats: session.repeats, learned: session.learned ?? 0 };
 
   // 重複的那一次只是多練，不動排程：否則「忘了」的字當天就會跳到第 2 天
   if (card.repeat) {
@@ -92,6 +110,7 @@ export function rate(data, card, grade) {
       ...session,
       repeats: grade === 'forgot' ? [...session.repeats, before.id] : session.repeats,
       front: null,
+      learned: undo.learned + (isNew(before) ? 1 : 0),
       undo,
     },
   };
@@ -104,7 +123,7 @@ export function undoLast(data) {
     ...data,
     words: data.words.map((w) => (w.id === undo.word.id ? undo.word : w)),
     days: setCount(data.days, date, undo.count),
-    session: { ...data.session, repeats: undo.repeats, front: undo.word.id, undo: null },
+    session: { ...data.session, repeats: undo.repeats, learned: undo.learned ?? 0, front: undo.word.id, undo: null },
   };
 }
 

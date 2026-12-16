@@ -100,7 +100,7 @@ async function syncShared(password = data.password) {
   const front = S.buildQueue(data.words, data.session)[0]?.word.id ?? null;
   const merged = T.mergeShared(data, text, data.session.date);
   if (!commit({ ...merged.data, password, version: locked.iv, session: { ...data.session, front } })) return 'offline';
-  if (merged.count) toast(`多了 ${merged.count} 個新單字`);
+  if (merged.count) toast(`多了 ${merged.count} 個新單字${merged.count > S.DAILY_NEW ? ` 每天排 ${S.DAILY_NEW} 個` : ''}`);
   render();
   return 'ok';
 }
@@ -263,7 +263,8 @@ function renderState(words) {
     $('actions').replaceChildren(el('button', { type: 'button', className: 'primary', onclick: () => show('import') }, '匯入單字'));
   } else {
     const f = showCard('tpl-done', 'state');
-    const next = words.filter((w) => !w.mastered).map((w) => w.due).sort()[0];
+    const next = words.filter((w) => !w.mastered)
+      .map((w) => (w.due > data.session.date ? w.due : S.addDays(data.session.date, 1))).sort()[0];
     if (next) f('next').textContent = `${monthDay(next)} ${weekday(next)}`;
     else f('next').parentNode.remove();
     $('actions').replaceChildren();
@@ -385,9 +386,10 @@ $('modes').onclick = (e) => {
 
 /* ---------- 全部單字 ---------- */
 
+let waiting = new Set(); // 還沒輪到的新字
 const FILTERS = {
   all: ['全部', () => true],
-  due: ['今天要複習', (w) => S.isDue(w, data.session.date)],
+  due: ['今天要複習', (w) => S.isDue(w, data.session.date) && !waiting.has(w.id)],
   doing: ['複習中', (w) => !w.mastered],
   done: ['熟了', (w) => w.mastered],
   forgot: ['忘過的', (w) => w.lapses > 0],
@@ -401,6 +403,7 @@ function stageName(w) {
 }
 
 function renderWords() {
+  waiting = S.waitingIds(data.words, data.session);
   $('words-count').textContent = `共 ${data.words.length} 個`;
   $('filters').replaceChildren(...Object.entries(FILTERS).map(([id, [label]]) => el('button', {
     type: 'button', 'aria-pressed': id === filter,
@@ -429,13 +432,14 @@ function wordRow(w) {
           onclick: () => { asking = null; commit({ ...S.removeWord(data, w.id), removed: [...data.removed, T.key(w.word)] }); renderWords(); },
         }, '刪除')));
   }
-  const due = S.isDue(w, data.session.date);
+  const queued = waiting.has(w.id);
+  const due = !queued && S.isDue(w, data.session.date);
   const level = w.mastered ? 7 : w.stage;
   const dots = Array.from({ length: 7 }, (_, i) => el('i', { className: i < level ? 'on' : '' }));
   return el('div', { className: 'row' },
     el('div', { className: 'row-main' }, english(w.word), el('span', {}, [T.posLabel(w.pos), w.zh].filter(Boolean).join(' '))),
     el('div', { className: 'row-side' },
-      el('span', { className: due ? 'due' : '' }, w.mastered ? '熟了' : due ? '今天' : monthDay(w.due)),
+      el('span', { className: due ? 'due' : '' }, w.mastered ? '熟了' : queued ? '排隊中' : due ? '今天' : monthDay(w.due)),
       el('span', { className: 'dots', role: 'img', 'aria-label': stageName(w) }, ...dots)),
     el('button', {
       type: 'button', className: 'icon-btn', 'aria-label': '刪除這個字',
@@ -508,6 +512,7 @@ $('add-form').onsubmit = (e) => {
   }
   rollOver();
   const r = T.parseImport(JSON.stringify([entry]), data.words, data.session.date);
+  for (const w of r.added ?? []) w.own = true;
   if (r.skipped.length) return toast(`已經有 ${r.skipped[0]} 了`);
   if (!commit(T.applyImport(data, r))) return;
   track('自己加字');
