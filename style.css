@@ -46,7 +46,7 @@ svg { flex: none; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .backdrop { position: fixed; inset: 0; width: 100%; height: 100%; }
-.fairy-wings, .fairy { --dot1: #8FB2D0; --dot2: #B23A45; }
+.fairy-wings { --dot1: #8FB2D0; --dot2: #B23A45; }
 
 .glass {
   background: var(--glass); border-radius: 24px; overflow: hidden;
@@ -61,7 +61,11 @@ svg { flex: none; display: block; }
 .band { position: relative; height: 78px; padding: 0 112px 0 22px; display: flex; align-items: center; gap: 10px; background: var(--band); overflow: hidden; }
 .band h1 { font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: 3px; white-space: nowrap; }
 .band .t14 { padding-top: 7px; white-space: nowrap; }
-.band .fairy { position: absolute; right: 12px; top: 1px; width: 98px; height: 84px; }
+.avatar { position: absolute; right: 20px; top: 2px; width: 74px; height: 74px; border-radius: 20px; transition: scale .15s; }
+.avatar:active { scale: .94; }
+.avatar > svg { width: 100%; height: 100%; }
+.avatar i { position: absolute; right: -8px; bottom: 5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--solid); color: var(--muted); box-shadow: 0 1px 4px var(--shadow); }
+.avatar i svg { width: 12px; height: 12px; }
 .icon-btn { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 .icon-btn.red { color: var(--red); }
 .back { margin: 0 -8px 0 -14px; }
@@ -199,13 +203,23 @@ nav button { flex: 1; height: 54px; border-radius: 27px; display: flex; flex-dir
 nav svg { width: 22px; height: 22px; }
 nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on); box-shadow: inset 0 1.5px 1px rgba(255,255,255,.9), 0 3px 8px var(--shadow); }
 
-.toast { position: fixed; z-index: 1; left: 20px; right: 20px; bottom: calc(var(--nav-space) + 4px); width: fit-content; max-width: 440px; margin: 0 auto; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; pointer-events: none; }
+#avatar-sheet { width: calc(100% - 24px); max-width: 456px; margin: auto auto max(12px, env(safe-area-inset-bottom)); padding: 20px 14px 16px; border: 0; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#avatar-sheet[open] { animation: appear .25s ease; }
+#avatar-sheet::backdrop { background: rgba(24,32,45,.45); }
+#avatar-sheet h2 { font-size: 18px; letter-spacing: 2.6px; text-indent: 2.6px; text-align: center; color: var(--red); padding-bottom: 12px; }
+#avatar-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#avatar-list button { width: calc((100% - 24px) / 4); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 20px; font-size: 13px; font-weight: 500; letter-spacing: 1.4px; text-indent: 1.4px; }
+#avatar-list svg { width: 64px; height: 64px; }
+#avatar-list [aria-pressed=true] { background: var(--soft); color: var(--red); font-weight: 700; }
+
+.toast { position: fixed; z-index: 1; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 24px); width: fit-content; max-width: 440px; margin: 0 auto; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; pointer-events: none; }
 .toast:empty { display: none; }
 
 /* 在 Safari 網址列還在、或小支的手機 */
 @media (max-height: 760px) {
   .today .band { height: 58px; }
-  .today .band .fairy { width: 70px; height: 60px; }
+  .today .avatar { width: 54px; height: 54px; }
+  .today .avatar i { bottom: 0; }
   .today .stats { padding: 6px 22px 12px; gap: 8px; }
   .stat-row b { font-size: 22px; }
   .modes { margin: 0; }

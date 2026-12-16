@@ -41,7 +41,7 @@ let data;
 
 function load() {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  data = { words: [], days: [], removed: [], mode: 'listen', session: S.newSession(S.localDate()), ...saved };
+  data = { words: [], days: [], removed: [], mode: 'listen', avatar: 'butterfly', session: S.newSession(S.localDate()), ...saved };
   return rollOver();
 }
 
@@ -141,7 +141,6 @@ function renderToday() {
 
   $('today-date').textContent = monthDay(today);
   $('today-weekday').textContent = weekday(today);
-  $('today-fairy').setAttribute('href', words.length && !card ? '#fairy-resting' : '#fairy');
   $('stat-left').textContent = queue.length;
   $('stat-done').textContent = done;
   $('stat-streak').textContent = S.streak(days, today);
@@ -439,6 +438,30 @@ $('export-file').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
+/* ---------- 換頭貼 ---------- */
+
+const AVATARS = {
+  butterfly: '蝴蝶', monkey: '猴子', giraffe: '長頸鹿', dog: '狗狗', cat: '貓咪', elephant: '大象', 'braised-pork-rice': '滷肉飯',
+};
+const sheet = $('avatar-sheet');
+
+function renderAvatar() {
+  for (const use of document.querySelectorAll('.avatar > svg use')) use.setAttribute('href', `#avatar-${data.avatar}`);
+}
+for (const b of document.querySelectorAll('.avatar')) {
+  b.onclick = () => {
+    $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
+      type: 'button', 'aria-pressed': id === data.avatar,
+      onclick: () => {
+        if (commit({ ...data, avatar: id })) renderAvatar();
+        sheet.close();
+      },
+    }, icon(`avatar-${id}`, 64), name)));
+    sheet.showModal();
+  };
+}
+sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); }; // 點旁邊就關掉
+
 /* ---------- 切換畫面 ---------- */
 
 let view = 'today';
@@ -471,9 +494,10 @@ document.addEventListener('visibilitychange', () => {
     syncShared();
   }
 });
-window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); render(); } });
+window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderAvatar(); render(); } });
 
 load();
+renderAvatar();
 show('today');
 syncShared();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
