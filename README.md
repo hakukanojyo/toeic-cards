@@ -34,7 +34,15 @@
 
 **共用單字表**由我維護，內容在 [`words.json`](words.json)。開啟 App 時會自動加入新單字；不需要的單字可以刪除，刪除後不會再次加入。
 
-選字、詞性與中文意思參考國際學村《全新新制多益 TOEIC 單字大全》，例句為自行撰寫。本專案為個人學習用途，與出版社無關。
+內容來源如下，各單字的出處記錄在 `words.json` 的 `source` 欄位：
+
+| 內容 | 來源 |
+|---|---|
+| 選字、詞性 | 參考國際學村《全新新制多益 TOEIC 單字大全》 |
+| 中文意思 | [Wiktionary](https://en.wiktionary.org/)（CC BY-SA 4.0）、[ECDICT](https://github.com/skywind3000/ECDICT)（MIT） |
+| 例句 | [Tatoeba](https://tatoeba.org/)（CC BY 2.0 FR），部分為自行撰寫 |
+
+`words.json` 以 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant) 釋出。本專案為個人學習用途，與出版社及上述來源無關。
 
 **自己的單字**可從「全部單字」→「匯入單字」加入，只會存在自己的裝置。畫面上有搭配 Claude 整理單字書照片的步驟。
 
