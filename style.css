@@ -53,6 +53,8 @@ svg { flex: none; display: block; }
 .paper { background: var(--paper); border-radius: 24px; overflow: hidden; box-shadow: 0 4px 14px var(--shadow); }
 
 #app { position: relative; max-width: 480px; margin: 0 auto; }
+/* iPhone 用最上緣固定元素的顏色當狀態列的顏色，切換深淺色時才會跟著變 */
+.edge { position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top), 4px); background: var(--bg); }
 .view { padding: calc(env(safe-area-inset-top) + 16px) 20px var(--nav-space); }
 .view > * { flex: none; }
 
@@ -245,6 +247,7 @@ body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
 .tour-box dl div { display: flex; align-items: baseline; gap: 14px; }
 .tour-box dt { flex: none; width: 52px; font-size: 14px; font-weight: 700; }
 .tour-box dd { margin: 0; color: var(--muted); }
+.tour-box .tour-note { font-size: 12px; color: var(--muted); }
 .tour-nav { display: flex; gap: 10px; }
 .tour-nav .soft { flex: 0 0 38%; }
 .tour-foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -12px; font-size: 12px; color: var(--muted); }

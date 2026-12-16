@@ -52,6 +52,10 @@ export function buildQueue(words, session) {
 
 export const countOn = (days, date) => days.find((d) => d.date === date)?.count ?? 0;
 
+// 成效標準：一天背滿 10 張算一天，7 天內有 3 天就達標
+export const DAILY_GOAL = 10;
+export const goalDays = (days, today) => days.filter((d) => d.count >= DAILY_GOAL && d.date <= today && d.date > addDays(today, -7)).length;
+
 function setCount(days, date, count) {
   const rest = days.filter((d) => d.date !== date);
   return count > 0 ? [...rest, { date, count }] : rest;

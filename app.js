@@ -120,6 +120,15 @@ function toast(text) {
   toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3000);
 }
 
+/* ---------- 使用情形 ---------- */
+
+// Microsoft Clarity：只記操作，不記內容。整頁預設遮住（index.html 的 data-clarity-mask），事件名稱也不能帶單字
+if (location.hostname === 'hakukanojyo.github.io') {
+  window.clarity ??= (...args) => { (window.clarity.q ??= []).push(args); };
+  document.head.append(el('script', { async: true, src: 'https://www.clarity.ms/tag/zu1ybffl04' }));
+}
+const track = (name) => window.clarity?.('event', name);
+
 /* ---------- 發音 ---------- */
 
 const synth = window.speechSynthesis;
@@ -338,7 +347,13 @@ function renderBack(card) {
       if ($('view-today').inert) return; // 已經按過，正在等動畫
       if (rollOver()) return render();
       const before = data.celebrated;
+      const today = data.session.date;
+      const count = S.countOn(data.days, today);
       if (!commit(S.withCelebration(data, S.rate(data, card, grade)))) return;
+      if (count < S.DAILY_GOAL && S.countOn(data.days, today) >= S.DAILY_GOAL) {
+        track('今天背滿10張');
+        if (S.goalDays(data.days, today) >= 3) track('一週達標3天');
+      }
       // 進度先存好，等按鈕按下去的動畫跑完再換下一張
       hush();
       holdThen(e.currentTarget, () => {
@@ -423,7 +438,7 @@ function wordRow(w) {
       el('span', { className: due ? 'due' : '' }, w.mastered ? '熟了' : due ? '今天' : monthDay(w.due)),
       el('span', { className: 'dots', role: 'img', 'aria-label': stageName(w) }, ...dots)),
     el('button', {
-      type: 'button', className: 'icon-btn', 'aria-label': `刪除 ${w.word}`,
+      type: 'button', className: 'icon-btn', 'aria-label': '刪除這個字',
       onclick: () => { asking = w.id; renderWords(); $('word-list').querySelector('.ask button').focus(); },
     }, icon('cross', 14)));
 }
@@ -454,7 +469,7 @@ function renderProgress() {
 
   const worst = words.filter((w) => w.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
   $('lapse-list').replaceChildren(...(worst.length
-    ? worst.map((w) => el('li', {}, english(w.word), el('span', { title: w.zh }, w.zh), el('span', {}, `${w.lapses} 次`)))
+    ? worst.map((w) => el('li', {}, english(w.word), el('span', {}, w.zh), el('span', {}, `${w.lapses} 次`)))
     : [el('li', { className: 'muted' }, '還沒有忘過的字')]));
 }
 
@@ -477,6 +492,7 @@ $('unlock-form').onsubmit = async (e) => {
   if (result === 'offline') return toast('連不上 等一下再試');
   if (result === 'wrong') return toast('密碼不對 再看一次');
   $('password').value = '';
+  track('密碼解鎖成功');
   if (data.words.length === before) toast('解鎖了 目前沒有新單字');
 };
 
@@ -494,6 +510,7 @@ $('add-form').onsubmit = (e) => {
   const r = T.parseImport(JSON.stringify([entry]), data.words, data.session.date);
   if (r.skipped.length) return toast(`已經有 ${r.skipped[0]} 了`);
   if (!commit(T.applyImport(data, r))) return;
+  track('自己加字');
   navigator.storage?.persist?.();
   form.reset();
   form.elements.word.focus();
@@ -528,6 +545,7 @@ $('import-check').onclick = () => {
 
   function confirmImport() {
     if (!commit(T.applyImport(data, r))) return;
+    track('匯入加字');
     $('import-text').value = '';
     importResult.replaceChildren(...[
       el('h2', {}, `加入了 ${n} 個字`),
@@ -706,7 +724,7 @@ const TOUR = [
   { view: 'today', flipped: true, target: '#actions', title: '看完答案 照實選', lines: [['忘了', '今天會再出現'], ['模糊', '明天再看'], ['記得', '隔幾天再看']] },
   { view: 'import', target: '#add-panel', title: '自己打一個字', lines: [['適合', '臨時看到一個生字'], ['做法', '打英文和中文 馬上加入'], ['在哪', '全部單字 的 匯入單字']] },
   { view: 'import', target: '#ai-panel', title: '請 AI 幫忙整理', lines: [['適合', '一次加很多字'], ['做法', '傳照片或打單字給 AI'], ['好處', '例句和詞性 AI 幫你補']] },
-  { view: 'progress', target: '#view-progress > .paper', title: '每熟 10 個字 有小驚喜', lines: [['頭貼', '點一下可以換'], ['顏色', '淺色 深色 自己選']] },
+  { view: 'progress', target: '#view-progress > .paper', title: '每熟 10 個字 有小驚喜', lines: [['頭貼', '點一下可以換'], ['顏色', '淺色 深色 自己選']], note: '為了改進 App 會記錄操作方式 不會記錄單字和密碼' },
 ];
 
 function tour(steps) {
@@ -740,7 +758,8 @@ function tour(steps) {
     const below = r && r.top + r.height / 2 < innerHeight / 2;
     box.style.cssText = !r ? 'top:50%;translate:0 -50%' : below ? `top:${Math.min(r.bottom + 22, innerHeight - box.offsetHeight - 12)}px` : `bottom:${innerHeight - r.top + 22}px`;
   };
-  const finish = () => {
+  const finish = (how) => {
+    if (steps.length > 1) track(how);
     removeEventListener('resize', place);
     for (const node of behind) node.inert = false;
     document.documentElement.classList.remove('touring');
@@ -755,14 +774,15 @@ function tour(steps) {
     const last = i === steps.length - 1;
     show(step.view ?? 'today');
     if (step.flipped) { face.flipped = true; renderToday(); }
-    const next = el('button', { type: 'button', className: 'primary', onclick: () => { if (last) finish(); else { i += 1; go(); } } }, step.next ?? (last ? '開始' : '下一步'));
+    const next = el('button', { type: 'button', className: 'primary', onclick: () => { if (last) finish('導覽看完'); else { i += 1; go(); } } }, step.next ?? (last ? '開始' : '下一步'));
     const back = el('button', { type: 'button', className: 'soft', onclick: () => { i -= 1; go(); } }, '上一步');
     box.replaceChildren(
       el('h2', { id: 'tour-title' }, step.title),
       ...(step.body ?? [el('dl', {}, ...step.lines.map(([b, t]) => el('div', {}, el('dt', {}, b), el('dd', {}, t))))]),
+      step.note ? el('p', { className: 'tour-note' }, step.note) : '',
       el('div', { className: 'tour-nav' }, i ? back : '', next),
       steps.length > 1 ? el('div', { className: 'tour-foot' }, el('span', {}, `${i + 1} / ${steps.length}`),
-        last ? '' : el('button', { type: 'button', onclick: finish }, '跳過')) : '');
+        last ? '' : el('button', { type: 'button', onclick: () => finish('導覽跳過') }, '跳過')) : '');
     place();
     next.focus({ preventScroll: true });
   };
@@ -812,5 +832,6 @@ show('today');
 // 看過導覽但還沒加到主畫面的人，打開網址時只提醒怎麼加
 const firstSteps = [...installStep(), ...(data.toured ? [] : TOUR)];
 if (firstSteps.length) tour(firstSteps);
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('從主畫面打開');
 autoSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

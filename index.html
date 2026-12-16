@@ -10,7 +10,11 @@
 function applyTheme(theme) {
   const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#18202D' : '#FBF6E6';
+  // 換一個新的標籤，有些手機只改內容不會更新
+  const old = document.querySelector('meta[name=theme-color]');
+  const meta = old.cloneNode();
+  meta.content = dark ? '#18202D' : '#FBF6E6';
+  old.replaceWith(meta);
 }
 applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
 </script>
@@ -23,7 +27,8 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body data-clarity-mask="true">
+<div class="edge" aria-hidden="true"></div>
 
 <!-- 插圖零件，顏色由 CSS 變數決定 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -80,7 +85,7 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
       </div>
     </header>
 
-    <div id="modes" class="modes" role="group" aria-label="複習模式">
+    <div id="modes" class="modes" data-clarity-unmask="true" role="group" aria-label="複習模式">
       <button type="button" data-mode="listen"><span>聽發音</span></button>
       <button type="button" data-mode="read"><span>看單字</span></button>
     </div>
@@ -88,7 +93,7 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
     <main id="card" class="paper card"></main>
 
     <button type="button" id="undo" class="undo"><svg width="16" height="16" aria-hidden="true"><use href="#undo-icon"/></svg><span>復原上一張</span></button>
-    <div id="actions" class="actions"></div>
+    <div id="actions" class="actions" data-clarity-unmask="true"></div>
   </section>
 
   <!-- 全部單字 -->
@@ -111,7 +116,7 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
     <div class="paper">
       <div class="band"><h1>進度</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
       <div id="totals" class="totals"></div>
-      <div id="theme" class="theme" role="group" aria-label="畫面顏色">
+      <div id="theme" class="theme" data-clarity-unmask="true" role="group" aria-label="畫面顏色">
         <button type="button" data-theme-choice="light"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500" fill="#F1C569"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M5.300 18.700L7 17M17 7l1.700-1.700" stroke="#F1C569" stroke-width="2.200" stroke-linecap="round"/></svg>淺色</button>
         <button type="button" data-theme-choice="dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8.500 8.500 0 0 1 9.500 4.500a8.500 8.500 0 1 0 10 10z" fill="#5F8DB4"/></svg>深色</button>
       </div>
@@ -199,7 +204,7 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
 
 <div id="toast" class="toast" role="status"></div>
 
-<nav aria-label="主選單">
+<nav aria-label="主選單" data-clarity-unmask="true">
   <button type="button" data-view="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.500Q5 3 7.500 3h9Q19 3 19 5.500v13q0 2.500-2.500 2.500h-9Q5 21 5 18.500z" fill="#B23A45"/><path d="M10 3h5v8.500l-2.500-2-2.500 2z" fill="#F1C569"/></svg><span>今天</span></button>
   <button type="button" data-view="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 6q0-1.500 1.500-1.500 5 0 8 2.200V20q-3.500-2-8-2-1.500 0-1.500-1.500z" fill="#B23A45"/><path d="M21.500 6q0-1.500-1.500-1.500-5 0-8 2.200V20q3.500-2 8-2 1.500 0 1.500-1.500z" fill="#F1C569"/></svg><span>全部單字</span></button>
   <button type="button" data-view="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="5" height="9" rx="2" fill="#F1C569"/><rect x="9.500" y="7.500" width="5" height="13.500" rx="2" fill="#B23A45"/><rect x="16" y="3" width="5" height="18" rx="2" fill="#5F8DB4"/></svg><span>進度</span></button>
