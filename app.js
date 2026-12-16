@@ -454,7 +454,7 @@ function renderProgress() {
 
   const worst = words.filter((w) => w.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 10);
   $('lapse-list').replaceChildren(...(worst.length
-    ? worst.map((w) => el('li', {}, english(w.word), el('span', {}, w.zh), el('span', {}, `${w.lapses} 次`)))
+    ? worst.map((w) => el('li', {}, english(w.word), el('span', { title: w.zh }, w.zh), el('span', {}, `${w.lapses} 次`)))
     : [el('li', { className: 'muted' }, '還沒有忘過的字')]));
 }
 
@@ -685,29 +685,31 @@ function phoneSystem() {
   return /Android/.test(ua) ? 'android' : null;
 }
 
+// 已經從主畫面打開，或用電腦，就不用這一步
 function installStep() {
   const system = phoneSystem();
   if (!system || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return [];
   const ios = system === 'ios';
   const steps = ios
-    ? [['按 ', icon('share-icon', 18), ' 分享 沒看到就先按 ⋯'], ['往下滑 選 加入主畫面'], ['按右上角的 加入']]
-    : [['按右上角的 ⋮'], ['選 加到主畫面 或 安裝'], ['照畫面按 安裝']];
+    ? [['按 ', icon('share-icon', 18), ' 分享 沒看到就先按 ⋯（三個點）'], ['往下滑 選 加入主畫面'], ['按右上角的 加入']]
+    : [['按右上角的 ⋮（三個點）'], ['選 加到主畫面 或 安裝'], ['照畫面按 安裝']];
   // LINE、IG 等內建的瀏覽器不能加到主畫面
   if (/Line\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)) steps.unshift([`先改用 ${ios ? 'Safari' : 'Chrome'} 打開這一頁`]);
   return [{
     title: '先加到主畫面', next: '先不加',
-    body: [el('p', {}, '之後像 App 一樣打開 再輸入密碼'), el('ol', { className: 'steps' }, ...steps.map((s) => el('li', {}, ...s)))],
+    body: [el('p', {}, '加好後 從主畫面的圖示打開'), el('ol', { className: 'steps' }, ...steps.map((s) => el('li', {}, ...s)))],
   }];
 }
 
 const TOUR = [
   { view: 'today', target: '#modes', title: '兩種複習方式', lines: [['聽發音', '先聽再想意思'], ['看單字', '先看字再想意思']] },
   { view: 'today', flipped: true, target: '#actions', title: '看完答案 照實選', lines: [['忘了', '今天會再出現'], ['模糊', '明天再看'], ['記得', '隔幾天再看']] },
-  { view: 'import', target: '#view-import .panel', title: '到 全部單字 點 匯入單字', lines: [['有密碼', '輸入就拿得到'], ['沒密碼', '往下滑 自己加']] },
+  { view: 'import', target: '#add-panel', title: '自己打一個字', lines: [['適合', '臨時看到一個生字'], ['做法', '打英文和中文 馬上加入'], ['在哪', '全部單字 的 匯入單字']] },
+  { view: 'import', target: '#ai-panel', title: '請 AI 幫忙整理', lines: [['適合', '一次加很多字'], ['做法', '傳照片或打單字給 AI'], ['好處', '例句和詞性 AI 幫你補']] },
   { view: 'progress', target: '#view-progress > .paper', title: '每熟 10 個字 有小驚喜', lines: [['頭貼', '點一下可以換'], ['顏色', '淺色 深色 自己選']] },
 ];
 
-function tour() {
+function tour(steps) {
   if (demo) return;
   hush();
   const today = S.localDate();
@@ -716,7 +718,6 @@ function tour() {
     word: 'butterfly', pos: 'n.', zh: '蝴蝶', example: 'A butterfly landed on my hand.', exampleZh: '一隻蝴蝶停在我手上。',
   }]), [], today));
 
-  const steps = [...installStep(), ...TOUR];
   const behind = [...document.body.children].filter((n) => n.id !== 'toast');
   const spot = el('div', { className: 'spot' });
   const box = el('div', { className: 'tour-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title' });
@@ -727,12 +728,17 @@ function tour() {
   let i = 0;
 
   const place = () => {
-    const r = steps[i].target && document.querySelector(steps[i].target).getBoundingClientRect();
+    const target = steps[i].target && document.querySelector(steps[i].target);
+    // 框的地方在畫面下面就先捲上來；導覽本身跟著捲動的位置走
+    scrollTo(0, 0);
+    if (target && steps[i].view === 'import') scrollTo(0, target.getBoundingClientRect().top - 24);
+    stage.style.top = `${scrollY}px`;
+    const r = target && target.getBoundingClientRect();
     spot.style.cssText = r
       ? `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`
       : `left:50%;top:50%;width:0;height:0`;
     const below = r && r.top + r.height / 2 < innerHeight / 2;
-    box.style.cssText = !r ? 'top:50%;translate:0 -50%' : below ? `top:${r.bottom + 22}px` : `bottom:${innerHeight - r.top + 22}px`;
+    box.style.cssText = !r ? 'top:50%;translate:0 -50%' : below ? `top:${Math.min(r.bottom + 22, innerHeight - box.offsetHeight - 12)}px` : `bottom:${innerHeight - r.top + 22}px`;
   };
   const finish = () => {
     removeEventListener('resize', place);
@@ -749,20 +755,21 @@ function tour() {
     const last = i === steps.length - 1;
     show(step.view ?? 'today');
     if (step.flipped) { face.flipped = true; renderToday(); }
-    const next = el('button', { type: 'button', className: 'primary', onclick: () => { if (last) finish(); else { i += 1; go(); } } }, last ? '開始' : step.next ?? '下一步');
+    const next = el('button', { type: 'button', className: 'primary', onclick: () => { if (last) finish(); else { i += 1; go(); } } }, step.next ?? (last ? '開始' : '下一步'));
+    const back = el('button', { type: 'button', className: 'soft', onclick: () => { i -= 1; go(); } }, '上一步');
     box.replaceChildren(
       el('h2', { id: 'tour-title' }, step.title),
       ...(step.body ?? [el('dl', {}, ...step.lines.map(([b, t]) => el('div', {}, el('dt', {}, b), el('dd', {}, t))))]),
-      next,
-      el('div', { className: 'tour-foot' }, el('span', {}, `${i + 1} / ${steps.length}`),
-        last ? '' : el('button', { type: 'button', onclick: finish }, '跳過')));
+      el('div', { className: 'tour-nav' }, i ? back : '', next),
+      steps.length > 1 ? el('div', { className: 'tour-foot' }, el('span', {}, `${i + 1} / ${steps.length}`),
+        last ? '' : el('button', { type: 'button', onclick: finish }, '跳過')) : '');
     place();
     next.focus({ preventScroll: true });
   };
   addEventListener('resize', place);
   go();
 }
-$('tour-again').onclick = tour;
+$('tour-again').onclick = () => tour([...installStep(), ...TOUR]);
 
 /* ---------- 切換畫面 ---------- */
 
@@ -802,6 +809,8 @@ load();
 renderAvatar();
 renderTheme();
 show('today');
-if (!data.toured) tour();
+// 看過導覽但還沒加到主畫面的人，打開網址時只提醒怎麼加
+const firstSteps = [...installStep(), ...(data.toured ? [] : TOUR)];
+if (firstSteps.length) tour(firstSteps);
 autoSync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

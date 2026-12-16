@@ -143,6 +143,7 @@ em { white-space: nowrap; font-style: normal; color: var(--red); }
 .undo { align-self: center; height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink); }
 .undo:disabled { opacity: .4; cursor: default; }
 .actions { display: flex; gap: 10px; }
+a.soft { color: inherit; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .primary, .soft { width: 100%; height: 54px; border-radius: 27px; font-size: 15.5px; font-weight: 700; letter-spacing: 2.5px; text-indent: 2.5px; }
 .primary { background: var(--btn); color: var(--btn-ink); --edge: var(--btn-edge); }
 .soft { background: var(--soft); }
@@ -194,6 +195,7 @@ em { white-space: nowrap; font-style: normal; color: var(--red); }
 .panel p { line-height: 1.95; }
 #lapse-list li, .preview li { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; }
 #lapse-list [lang], .preview [lang] { flex: none; width: 130px; font-size: min(16.5px, 189px / var(--n, 1)); font-weight: 700; line-height: 1.3; }
+#lapse-list span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lapse-list span:nth-child(2), .preview span:nth-child(2) { flex: 1; font-size: 13px; color: var(--muted); }
 #lapse-list span:nth-child(3) { flex: none; font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: var(--red); }
 .legend { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
@@ -233,9 +235,9 @@ body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
 
 /* 導覽：變暗用陰影而不是深色底，也不用 fixed，避免 iPhone 的狀態列跟著變黑 */
 .touring, .touring body { overflow: hidden; }
-.tour { position: absolute; z-index: 2; inset: 0; overflow: hidden; }
-.spot { position: absolute; border-radius: 26px; box-shadow: 0 0 0 200vmax rgba(16,20,30,.68); transition: left .3s, top .3s, width .3s, height .3s; }
-.tour-box { position: absolute; left: 24px; right: 24px; max-width: 400px; margin: 0 auto; padding: 20px 22px 8px; display: flex; flex-direction: column; gap: 12px; border-radius: 26px; background: var(--solid); color: var(--ink); animation: fade .3s ease; }
+.tour { position: absolute; z-index: 2; left: 0; right: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.spot { position: absolute; border-radius: 26px; box-shadow: 0 0 0 200vmax rgba(10,13,20,.86); transition: left .3s, top .3s, width .3s, height .3s; }
+.tour-box { position: absolute; left: 24px; right: 24px; max-width: 400px; margin: 0 auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 26px; background: var(--solid); color: var(--ink); animation: fade .3s ease; }
 .tour-box h2 { font-size: 16.5px; line-height: 1.4; letter-spacing: 1.3px; color: var(--red); }
 .tour-box p, .tour-box li, .tour-box dd { font-size: 14px; line-height: 1.6; }
 .tour-box li svg { display: inline-block; vertical-align: -3px; color: var(--red); }
@@ -243,7 +245,9 @@ body:has(#avatar-sheet[open]) :is(#app, nav) { opacity: .35; }
 .tour-box dl div { display: flex; align-items: baseline; gap: 14px; }
 .tour-box dt { flex: none; width: 52px; font-size: 14px; font-weight: 700; }
 .tour-box dd { margin: 0; color: var(--muted); }
-.tour-foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 12px; color: var(--muted); }
+.tour-nav { display: flex; gap: 10px; }
+.tour-nav .soft { flex: 0 0 38%; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: -12px; font-size: 12px; color: var(--muted); }
 .tour-foot button { min-width: 44px; min-height: 44px; text-align: right; color: inherit; font-size: 13px; }
 
 .toast { position: fixed; z-index: 1; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 24px); width: fit-content; max-width: 440px; margin: 0 auto; padding: 12px 22px; border-radius: 24px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 500; pointer-events: none; }
