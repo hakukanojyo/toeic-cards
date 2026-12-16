@@ -310,7 +310,7 @@ function renderBack(card) {
   f('zh').classList.toggle('long', word.zh.length > 7);
   const optional = (name, text) => { if (text) f(name).textContent = zh(text); else f(name).remove(); };
   optional('lapses', word.lapses > 0 && `這個字忘過 ${word.lapses} 次`);
-  optional('pos', T.posLabel(word.pos));
+  f('pos').append(...T.posLabel(word.pos).split('、').filter(Boolean).map((p) => el('span', { className: 'pos' }, p)));
   optional('note', word.note);
   optional('synonyms', word.synonyms);
   if (!word.synonyms) f('synonym-row').remove();
@@ -557,7 +557,7 @@ word 和 zh 一定要有。如果是照片：內容照照片，沒有的就留�
 $('prompt-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(CLAUDE_PROMPT);
-    toast('複製好了 去貼給 Claude');
+    toast('複製好了 去貼給 AI');
   } catch {
     $('import-text').value = CLAUDE_PROMPT;
     $('import-text').select();

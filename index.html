@@ -149,16 +149,16 @@
       </form>
     </section>
     <section class="paper panel">
-      <h2>請 Claude 幫忙整理</h2>
+      <h2>請 AI 幫忙整理</h2>
       <ol class="steps">
         <li>按下面的按鈕 複製說明</li>
-        <li>到 Claude 聊天 貼上說明<br>再傳單字書照片 或直接打單字</li>
-        <li>把 Claude 回的整段內容複製回來 貼在下面</li>
+        <li>到 Claude ChatGPT 或 Gemini 貼上說明<br>再傳單字書照片 或直接打單字</li>
+        <li>把 AI 回的整段內容複製回來 貼在下面</li>
       </ol>
-      <button type="button" id="prompt-copy" class="soft">複製給 Claude 的說明</button>
+      <button type="button" id="prompt-copy" class="soft">複製給 AI 的說明</button>
     </section>
     <section class="paper panel">
-      <label for="import-text"><h2>貼上 Claude 回的內容</h2></label>
+      <label for="import-text"><h2>貼上 AI 回的內容</h2></label>
       <textarea id="import-text" rows="9" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="長按這裡 貼上"></textarea>
       <button type="button" id="import-check" class="primary">預覽</button>
     </section>
@@ -170,7 +170,7 @@
     <div class="paper"><div class="band"><button type="button" class="icon-btn back" data-view="words" aria-label="回到全部單字"><svg width="24" height="24" aria-hidden="true"><use href="#back-icon"/></svg></button><h1>匯出全部</h1><div class="avatar"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg></div></div></div>
     <section class="paper panel">
       <label for="export-text"><h2>單字和複習進度</h2></label>
-      <p class="muted">可以貼給 Claude 看常忘哪些字<br>換手機時 貼回匯入就能接著複習</p>
+      <p class="muted">可以貼給 AI 看常忘哪些字<br>換手機時 貼回匯入就能接著複習</p>
       <textarea id="export-text" rows="9" readonly></textarea>
       <button type="button" id="export-copy" class="primary">複製</button>
       <button type="button" id="export-file" class="soft">存成檔案</button>
@@ -222,7 +222,7 @@
 
 <template id="tpl-back">
   <p class="lapses" data-f="lapses"></p>
-  <div class="word-row"><span data-f="word" lang="en"></span><button type="button" class="icon-btn red" data-do="word" aria-label="播放發音"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button><span class="pos" data-f="pos"></span></div>
+  <div class="word-row"><span data-f="word" lang="en"></span><button type="button" class="icon-btn red" data-do="word" aria-label="播放發音"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button><span class="poses" data-f="pos"></span></div>
   <h2 class="zh" data-f="zh" tabindex="-1"></h2>
   <div class="usage" data-f="usage"><b class="tag">常考</b></div>
   <div class="example"><div><p lang="en" data-f="example"></p><p class="t14 muted" data-f="exampleZh"></p></div><button type="button" class="icon-btn red" data-do="example" aria-label="播放例句"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button></div>

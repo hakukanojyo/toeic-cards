@@ -33,11 +33,11 @@ export function parseImport(text, words, today) {
   try {
     raw = JSON.parse(text.trim().replace(/^```\w*\s*/, '').replace(/\s*```$/, ''));
   } catch {
-    return { error: '讀不懂這段內容 請確認 Claude 回的整段都有貼到' };
+    return { error: '讀不懂這段內容 請確認 AI 回的整段都有貼到' };
   }
   const backup = !Array.isArray(raw) && Array.isArray(raw?.words);
   const list = backup ? raw.words : raw;
-  if (!Array.isArray(list)) return { error: '這不是單字清單 請貼上 Claude 回的整段內容' };
+  if (!Array.isArray(list)) return { error: '這不是單字清單 請貼上 AI 回的整段內容' };
 
   // 換手機時共用單字會先進來，所以備份要能蓋掉還沒複習過的同一個字
   const seen = new Set(words.filter((w) => !(backup && w.reviews === 0)).map((w) => key(w.word)));
