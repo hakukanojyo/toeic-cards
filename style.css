@@ -109,6 +109,18 @@ button.avatar:active { scale: .94; }
 .example { margin: auto -8px; padding: 12px 8px 12px 16px; border-radius: 18px; background: var(--soft); display: flex; align-items: center; gap: 4px; }
 .example div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .example [lang] { font-size: 18px; font-weight: 500; line-height: 1.45; letter-spacing: .6px; text-wrap: balance; }
+em { font-style: normal; color: var(--red); }
+.tag { align-self: flex-start; flex: none; padding: 2px 9px; border-radius: 10px; background: var(--yellow); color: #2B2A2E; font-size: 12px; font-weight: 500; line-height: 1.5; }
+.usage { display: flex; flex-direction: column; padding: 10px 0; }
+.usage button { min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; }
+.usage [lang] { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.usage [lang] + span { flex: 1; font-size: 14px; text-align: right; }
+.usage svg { color: var(--red); }
+.synonyms { display: flex; align-items: baseline; gap: 10px; padding-top: 12px; font-size: 15px; }
+.phrase { font-size: min(38px, 470px / var(--n, 1)); line-height: 1.35; text-wrap: balance; }
+.word-row > .phrase-back { font-size: 25px; }
+.gap { display: inline-block; width: 2em; height: .95em; vertical-align: baseline; border-bottom: 3px solid var(--red); }
+.phrase-zh { padding: 0 16px; font-size: 22px; font-weight: 500; }
 .family { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
 .family div { display: flex; align-items: baseline; gap: 10px; }
 .family [lang] { font-size: min(18px, 250px / var(--n, 1)); font-weight: 700; line-height: 1.3; }
@@ -309,6 +321,6 @@ nav [aria-current] svg { animation: hop .45s ease; }
   .scene { width: 190px; }
   .state h2 { font-size: 21px; }
 }
-@media (max-height: 620px) { .play { width: 72px; height: 72px; } .listen { gap: 6px; } .listen .spelling { min-height: 44px; } }
+@media (max-height: 620px) { .phrase { font-size: 25px; } .phrase-zh { font-size: 18px; } .card:has(.phrase) .deco { display: none; } .play { width: 72px; height: 72px; } .listen { gap: 6px; } .listen .spelling { min-height: 44px; } }
 @media (max-width: 359px) { .view { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

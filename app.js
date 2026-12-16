@@ -130,7 +130,7 @@ function hush() {
 function speak(text) {
   if (!synth) return toast('這個瀏覽器不能播放發音');
   hush();
-  utterance = new SpeechSynthesisUtterance(text);
+  utterance = new SpeechSynthesisUtterance(text.replaceAll('/', ' or '));
   utterance.lang = 'en-US';
   utterance.rate = 0.9;
   if (voice) utterance.voice = voice;
@@ -205,7 +205,25 @@ function renderState(words) {
   }
 }
 
+function renderPhrase(word) {
+  const f = showCard('tpl-phrase', 'read');
+  const [before, after] = T.splitBlank(word);
+  setEnglish(f('word'), word.word).replaceChildren(before, el('i', { className: 'gap', role: 'img', 'aria-label': '空格' }), after);
+  f('zh').textContent = word.zh;
+  hush(); // 念出來就等於說出答案，翻面才念
+}
+
 function renderFront({ word }, fresh) {
+  $('actions').replaceChildren(el('button', {
+    type: 'button', className: 'primary',
+    onclick: () => {
+      face.flipped = true;
+      renderToday();
+      $('card').querySelector('.zh').focus();
+      if (word.blank && data.mode === 'listen') speak(word.word);
+    },
+  }, '翻面看答案'));
+  if (word.blank) return renderPhrase(word);
   const listen = data.mode === 'listen';
   const f = showCard(listen ? 'tpl-listen' : 'tpl-read', listen ? 'listen' : 'read');
   setEnglish(f('word'), word.word);
@@ -217,10 +235,6 @@ function renderFront({ word }, fresh) {
       f('word').hidden = false;
     }
   };
-  $('actions').replaceChildren(el('button', {
-    type: 'button', className: 'primary',
-    onclick: () => { face.flipped = true; renderToday(); $('card').querySelector('.zh').focus(); },
-  }, '翻面看答案'));
   if (!listen) hush();
   else if (fresh && tapped && !partying) speak(word.word);
 }
@@ -229,15 +243,26 @@ function renderBack(card) {
   const { word } = card;
   const f = showCard('tpl-back', 'back-face');
   setEnglish(f('word'), word.word);
+  if (word.blank) {
+    const [before, after] = T.splitBlank(word);
+    f('word').classList.add('phrase-back');
+    f('word').replaceChildren(before, el('em', {}, word.blank), after);
+  }
   f('zh').textContent = word.zh;
   f('zh').classList.toggle('long', word.zh.length > 7);
   const optional = (name, text) => { if (text) f(name).textContent = text; else f(name).remove(); };
   optional('lapses', word.lapses > 0 && `這個字忘過 ${word.lapses} 次`);
   optional('pos', T.posLabel(word.pos));
   optional('note', word.note);
+  optional('synonyms', word.synonyms);
+  if (!word.synonyms) f('synonym-row').remove();
   f('exampleZh').textContent = word.exampleZh;
   if (word.example) f('example').textContent = word.example;
   else f('example').closest('.example').remove();
+  const usage = T.parseUsage(word.usage);
+  if (!usage.length) f('usage').remove();
+  else f('usage').append(...usage.map((u) => el('button', { type: 'button', onclick: () => speak(u.say) },
+    el('span', { lang: 'en' }, ...u.en.map((p) => (p.mark ? el('em', {}, p.text) : p.text))), el('span', {}, u.zh), icon('speaker', 20))));
   f('family')?.append(...T.parseFamily(word.family).map((m) => (m.text
     ? el('div', { className: 't14' }, m.text)
     : el('div', {}, english(m.word), el('small', {}, m.pos), el('span', { className: 'fzh' }, m.zh)))));
@@ -437,9 +462,13 @@ const CLAUDE_PROMPT = `請把我接下來傳的單字書照片，整理成 JSON 
     "example": "Please confirm your reservation by Friday.",
     "exampleZh": "請在週五前確認您的預約。",
     "family": "confirmation (n.) 確認；confirmed (adj.) 已確認的",
-    "note": "常考搭配：confirm a reservation"
+    "note": "",
+    "usage": "confirm a reservation 確認預約；confirm *with* 向…確認",
+    "synonyms": "verify 核實",
+    "blank": ""
   }
 ]
+usage 放常考片語，重要的介系詞用星號包起來。固定搭配的介系詞另外加一筆片語，例如 word 是 "be qualified for"、pos 是 "phr."、blank 是 "for"。
 word 和 zh 一定要有，其他照片上沒有就留空字串。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
 
 $('prompt-copy').onclick = async () => {

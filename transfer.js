@@ -1,9 +1,15 @@
 // 匯入、匯出的資料處理
-const TEXT_FIELDS = ['word', 'pos', 'zh', 'example', 'exampleZh', 'family', 'note'];
+const TEXT_FIELDS = ['word', 'pos', 'zh', 'example', 'exampleZh', 'family', 'note', 'usage', 'synonyms', 'blank'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 export const key = (word) => word.toLowerCase();
+// 片語卡：blank 是 word 裡要挖空的介系詞，例如 be qualified for 的 for
+export const hasBlank = (w) => !!w.blank && ` ${w.word} `.includes(` ${w.blank} `);
+export function splitBlank({ word, blank }) {
+  const at = ` ${word} `.lastIndexOf(` ${blank} `);
+  return [word.slice(0, at), word.slice(at + blank.length)];
+}
 const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
 
 // 備份檔裡的進度；欄位不合理時當成新字處理
@@ -39,6 +45,7 @@ export function parseImport(text, words, today) {
   list.forEach((item, i) => {
     const w = {};
     for (const f of TEXT_FIELDS) w[f] = typeof item?.[f] === 'string' ? item[f].trim() : '';
+    if (!hasBlank(w)) w.blank = '';
     if (!w.word || !w.zh) {
       result.invalid.push(w.word || `第 ${i + 1} 筆`);
     } else if (seen.has(key(w.word))) {
@@ -103,4 +110,12 @@ export const parseFamily = (family) =>
   family.split(/[；;\n]/).map((s) => s.trim()).filter(Boolean).map((s) => {
     const m = s.match(/^([A-Za-z][A-Za-z' -]*?)\s*[(（]([^)）]+)[)）]\s*(.+)$/);
     return m ? { word: m[1], pos: posLabel(m[2]), zh: m[3] } : { text: s };
+  });
+
+// "be qualified *for* 有…的資格；meet expectations 符合期待"，星號中間是要標紅的介系詞
+export const parseUsage = (usage) =>
+  (usage ?? '').split(/[；;\n]/).map((s) => s.trim()).filter(Boolean).map((s) => {
+    const m = s.match(/^([\x20-\x7e’]+?)\s+([^\x20-\x7e’].*)$/);
+    const [en, zh] = m ? [m[1], m[2]] : [s, ''];
+    return { en: en.split('*').map((text, i) => ({ text, mark: i % 2 === 1 })).filter((p) => p.text), say: en.replaceAll('*', ''), zh };
   });

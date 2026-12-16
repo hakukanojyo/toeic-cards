@@ -191,11 +191,21 @@
   <p class="hint muted">看單字 想它的意思</p>
 </template>
 
+<template id="tpl-phrase">
+  <svg class="deco" style="left:12%;top:14%;width:46px;height:40px;rotate:-16deg" aria-hidden="true"><use href="#butterfly"/></svg>
+  <svg class="deco" style="right:15%;top:19%;width:16px;height:16px;color:#F1C569" aria-hidden="true"><use href="#spark"/></svg>
+  <span class="big-word phrase" data-f="word" lang="en"></span>
+  <p class="phrase-zh" data-f="zh"></p>
+  <p class="hint muted">想想是哪個介系詞</p>
+</template>
+
 <template id="tpl-back">
   <p class="lapses" data-f="lapses"></p>
   <div class="word-row"><span data-f="word" lang="en"></span><button type="button" class="icon-btn red" data-do="word" aria-label="播放發音"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button><span class="pos" data-f="pos"></span></div>
   <h2 class="zh" data-f="zh" tabindex="-1"></h2>
+  <div class="usage" data-f="usage"><b class="tag">常考</b></div>
   <div class="example"><div><p lang="en" data-f="example"></p><p class="t14 muted" data-f="exampleZh"></p></div><button type="button" class="icon-btn red" data-do="example" aria-label="播放例句"><svg width="24" height="24" aria-hidden="true"><use href="#speaker"/></svg></button></div>
+  <p class="synonyms" data-f="synonym-row"><b class="tag">同義</b><span data-f="synonyms"></span></p>
   <div class="family" data-f="family"></div>
   <p class="note t14 muted" data-f="note"></p>
 </template>

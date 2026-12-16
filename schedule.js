@@ -38,7 +38,8 @@ export function buildQueue(words, session) {
   const { date, repeats, front } = session;
   const queue = words
     .filter((w) => isDue(w, date) && w.last !== date)
-    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : b.lapses - a.lapses))
+    // 同一天到期時片語排在單字後面，才不會剛看完答案就考
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : !!a.blank - !!b.blank || b.lapses - a.lapses))
     .map((w) => ({ word: w, repeat: false }));
   for (const id of repeats) {
     const word = words.find((w) => w.id === id);

@@ -107,7 +107,7 @@ test('匯入：略過重複、列出缺欄位、接受程式碼框', () => {
 test('匯出再匯入：進度還在', () => {
   const d = grade(data([word({ stage: 5, lapses: 2 })]), 'known');
   const r = t.applyImport(data([]), t.parseImport(t.exportText(d, T), [], T));
-  assert.deepEqual({ ...r.words[0], id: 'a' }, { pos: '', example: '', exampleZh: '', family: '', note: '', shared: false, ...d.words[0] });
+  assert.deepEqual({ ...r.words[0], id: 'a' }, { pos: '', example: '', exampleZh: '', family: '', note: '', usage: '', synonyms: '', blank: '', shared: false, ...d.words[0] });
   assert.deepEqual(r.days, d.days);
 });
 
@@ -160,4 +160,19 @@ test('彩蛋：熟了每滿 10 個慶祝一次，復原、刪字、匯入後不�
   assert.equal(go(10, 10, undefined), undefined); // 按「忘了」時數量沒增加
   assert.equal(go(19, 20, 10), 20);
   assert.equal(go(37, 38, undefined), undefined);
+});
+
+test('片語卡：挖空介系詞，同一天排在單字後面', () => {
+  assert.deepEqual(t.splitBlank({ word: 'be qualified for', blank: 'for' }), ['be qualified ', '']);
+  assert.deepEqual(t.splitBlank({ word: 'look forward to it', blank: 'to' }), ['look forward ', ' it']);
+  const { added } = t.parseImport('[{"word":"be fond of","zh":"甲","blank":"of"},{"word":"cat","zh":"乙","blank":"of"}]', [], T);
+  assert.deepEqual(added.map((w) => w.blank), ['of', '']);
+  assert.deepEqual(s.buildQueue(added, s.newSession(T)).map((c) => c.word.word), ['cat', 'be fond of']);
+});
+
+test('常考片語：拆出英文、中文和要標紅的介系詞', () => {
+  const [a, b] = t.parseUsage('be fond *of* …的愛好；meet needs 滿足需要');
+  assert.deepEqual(a, { en: [{ text: 'be fond ', mark: false }, { text: 'of', mark: true }], say: 'be fond of', zh: '…的愛好' });
+  assert.equal(b.zh, '滿足需要');
+  assert.deepEqual(t.parseUsage(undefined), []);
 });
