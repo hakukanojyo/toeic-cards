@@ -55,6 +55,7 @@ let data;
 function load() {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
   data = { words: [], days: [], removed: [], mode: 'listen', avatar: 'butterfly', session: S.newSession(S.localDate()), ...saved };
+  if (!$(`avatar-${data.avatar}`)) data.avatar = 'butterfly'; // 選過的頭貼已經拿掉
   return rollOver();
 }
 
@@ -667,7 +668,7 @@ function toggleLayer(layer, open, opener) {
 /* ---------- 換頭貼 ---------- */
 
 const AVATARS = {
-  butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', cat: '醜貓咪', elephant: '醜大象',
+  butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', elephant: '醜大象',
   'braised-pork-rice': '怪滷肉飯',
 };
 const avatarLayer = $('avatar-layer');
@@ -777,7 +778,7 @@ for (const [layer, close] of [[avatarLayer, closeAvatar], [importLayer, closeImp
 /* ---------- 彩蛋 ---------- */
 
 // 每個頭貼前幾個圖形是身體，其餘是頭；蝴蝶和滷肉飯不分，整隻一起搖
-const BODY_PARTS = { monkey: 5, giraffe: 14, dog: 5, cat: 6, elephant: 4 };
+const BODY_PARTS = { monkey: 5, giraffe: 14, dog: 5, elephant: 4 };
 const PARTY_STEPS = [['enter', 2600], ['talk', 2400], ['dance', 4200], ['leave', 2600]];
 let partying = false;
 
