@@ -151,6 +151,13 @@ test('單字表加密：密碼對才解得開，大小寫和連字號不計較',
   await assert.rejects(unlock(locked, 'abcd-efgx'));
 });
 
+test('每人一組密碼 都打得開 拿掉的打不開', async () => {
+  const locked = await lock('[]', 'main-pass', ['friend-a', 'friend-b']);
+  for (const p of ['main-pass', 'FRIEND a', 'friend-b']) assert.equal(await unlock(locked, p), '[]');
+  await assert.rejects(unlock(locked, 'friend-c'));
+  await assert.rejects(unlock(await lock('[]', 'main-pass', ['friend-b']), 'friend-a'));
+});
+
 test('彩蛋：熟了每滿 10 個慶祝一次，復原、刪字、匯入後不重播', () => {
   const at = (n, celebrated) => ({ celebrated, words: Array.from({ length: n }, () => ({ mastered: true })) });
   const go = (from, to, celebrated) => s.withCelebration(at(from, celebrated), at(to, celebrated)).celebrated;
