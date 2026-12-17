@@ -673,13 +673,87 @@ const AVATARS = {
 const avatarLayer = $('avatar-layer');
 const closeAvatar = () => toggleLayer(avatarLayer, false, document.querySelector('button.avatar'));
 
+// 自己的照片只存在這支手機，另外放，才不會每翻一張卡就重存一次
+const PHOTO_KEY = `${KEY}-photo`;
+let photo = JSON.parse(localStorage.getItem(PHOTO_KEY) ?? 'null'); // { image, name }
+let draft = null; // 還沒按完成的照片
+
+// 畫面上只用 blob 網址，照片內容不會出現在網頁裡，Clarity 就讀不到
+const blobUrl = async (image) => URL.createObjectURL(await (await fetch(image)).blob());
+async function renderPhoto() {
+  if (photo) document.querySelector('#avatar-photo image').setAttribute('href', await blobUrl(photo.image));
+}
+
+// 取正中間，裁成圓形縮小
+async function cropPhoto(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try {
+    await img.decode();
+    const size = 320;
+    const canvas = el('canvas', { width: size, height: size });
+    const c = canvas.getContext('2d');
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    c.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    c.clip();
+    c.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(img.src);
+  }
+}
+
+async function editPhoto(image) {
+  draft = image;
+  $('photo-preview').src = await blobUrl(image);
+  $('avatar-title').textContent = '自己的照片';
+  $('avatar-list').hidden = $('photo-edit').hidden = true;
+  $('photo-form').hidden = false;
+}
+$('photo-change').onclick = () => $('photo-file').click();
+$('photo-edit').onclick = () => { $('photo-name').value = photo.name; editPhoto(photo.image); };
+$('photo-file').onchange = async (e) => {
+  const [file] = e.target.files;
+  e.target.value = ''; // 選同一張也要有反應
+  if (!file) return;
+  try {
+    await editPhoto(await cropPhoto(file));
+  } catch {
+    toast('這張照片打不開 換一張試試');
+  }
+};
+// 注音還沒選字時不能截斷
+const fourChars = (e) => {
+  if (!e.isComposing) e.target.value = [...e.target.value].slice(0, 4).join('');
+};
+$('photo-name').oninput = fourChars;
+$('photo-name').addEventListener('compositionend', (e) => fourChars({ target: e.target }));
+$('photo-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const next = { image: draft, name: [...$('photo-name').value.trim()].slice(0, 4).join('') };
+  try {
+    localStorage.setItem(PHOTO_KEY, JSON.stringify(next));
+  } catch {
+    return toast('存不進去 手機空間可能滿了');
+  }
+  photo = next;
+  await renderPhoto();
+  if (commit({ ...data, avatar: 'photo' })) renderAvatar();
+  closeAvatar();
+};
+
 function renderAvatar() {
   document.documentElement.dataset.avatar = data.avatar;
   for (const use of document.querySelectorAll('.avatar > svg use, .scene-avatar')) use.setAttribute('href', `#avatar-${data.avatar}`);
 }
 // 只有進度頁的頭貼是按鈕
 document.querySelector('button.avatar').onclick = () => {
-  $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
+  $('avatar-title').textContent = '換頭貼';
+  $('photo-form').hidden = true;
+  $('avatar-list').hidden = false;
+  $('photo-edit').hidden = !photo;
+  const choices = Object.entries(photo ? { ...AVATARS, photo: photo.name || '我的照片' } : AVATARS);
+  $('avatar-list').replaceChildren(...choices.map(([id, name]) => el('button', {
     type: 'button', 'aria-pressed': id === data.avatar,
     onclick: (e) => {
       if (!commit({ ...data, avatar: id })) return closeAvatar();
@@ -688,6 +762,10 @@ document.querySelector('button.avatar').onclick = () => {
       setTimeout(() => closeAvatar(), 350); // 讓外框先跑到新選的那隻
     },
   }, icon(`avatar-${id}`, 64), name)));
+  if (!photo) {
+    $('avatar-list').append(el('button', { type: 'button', onclick: () => { $('photo-name').value = ''; $('photo-file').click(); } },
+      el('span', { className: 'add-photo', 'aria-hidden': 'true' }, '+'), '放照片'));
+  }
   toggleLayer(avatarLayer, true);
   $('avatar-list').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
 };
@@ -884,6 +962,7 @@ window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderA
 
 load();
 renderAvatar();
+renderPhoto();
 renderTheme();
 startTracking();
 show('today');
