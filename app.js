@@ -658,7 +658,6 @@ $('export-file').onclick = async () => {
 // 關掉時把焦點還給 opener
 function toggleLayer(layer, open, opener) {
   if (open === !layer.hidden) return;
-  layer.style.top = `${scrollY}px`;
   layer.hidden = !open;
   for (const node of document.body.children) if (node !== layer && !node.matches('#toast, .edge')) node.inert = open;
   document.documentElement.classList.toggle('touring', open); // 後面不能捲動
@@ -695,7 +694,6 @@ document.querySelector('button.avatar').onclick = () => {
 for (const [layer, close] of [[avatarLayer, closeAvatar], [importLayer, closeImport]]) {
   layer.onclick = (e) => { if (e.target === layer) close(); }; // 點旁邊就關掉
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  addEventListener('scroll', () => { if (!layer.hidden) layer.style.top = `${scrollY}px`; }); // 鍵盤收起時畫面會移動
 }
 
 /* ---------- 彩蛋 ---------- */
@@ -808,10 +806,9 @@ function tour(steps) {
 
   const place = () => {
     const target = steps[i].target && document.querySelector(steps[i].target);
-    // 框的地方在畫面下面就先捲上來；導覽本身跟著捲動的位置走
-    scrollTo(0, 0);
-    if (target && steps[i].view === 'import') scrollTo(0, target.getBoundingClientRect().top - 24);
-    stage.style.top = `${scrollY}px`;
+    // 框的地方在畫面下面就先捲上來
+    $('app').scrollTo(0, 0);
+    if (target && steps[i].view === 'import') $('app').scrollTo(0, target.getBoundingClientRect().top - 24);
     const r = target && target.getBoundingClientRect();
     spot.style.cssText = r
       ? `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`
@@ -869,7 +866,7 @@ function show(name) {
   }
   if (name === 'export') $('export-text').value = T.exportText(data, data.session.date);
   render();
-  scrollTo(0, 0);
+  $('app').scrollTo(0, 0);
 }
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-view]');
