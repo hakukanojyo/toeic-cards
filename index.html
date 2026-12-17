@@ -191,7 +191,6 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
       <textarea id="import-text" rows="9" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="長按這裡 貼上"></textarea>
       <button type="button" id="import-check" class="primary">預覽</button>
     </section>
-    <section id="import-result" class="paper panel" aria-live="polite" hidden></section>
   </section>
 
   <!-- 匯出 -->
@@ -213,6 +212,11 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
     <h2 id="avatar-title">換頭貼</h2>
     <div id="avatar-list"></div>
   </div>
+</div>
+
+<!-- 匯入前的預覽 -->
+<div id="import-layer" class="layer center" hidden>
+  <div id="import-result" role="dialog" aria-modal="true" aria-labelledby="import-title"></div>
 </div>
 
 <div id="toast" class="toast" role="status"></div>

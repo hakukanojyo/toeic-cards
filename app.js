@@ -547,41 +547,44 @@ $('add-form').onsubmit = (e) => {
   toast(`加好了 ${r.added[0].word}`);
 };
 
-const importResult = $('import-result');
+const importLayer = $('import-layer');
 const line = (text) => el('p', { className: 't14 muted' }, zh(text));
+const closeImport = () => toggleLayer(importLayer, false, $('import-check'));
 
-$('import-text').oninput = () => { importResult.hidden = true; };
+// 標題和按鈕固定，中間的內容可以捲動
+function importSheet(title, body, buttons) {
+  const box = $('import-result');
+  body = body.filter(Boolean);
+  box.classList.toggle('tall', body.some((node) => node.matches('ul')));
+  box.replaceChildren(el('h2', { id: 'import-title' }, title), el('div', { className: 'sheet-body' }, ...body), el('div', { className: 'sheet-foot' }, ...buttons));
+  toggleLayer(importLayer, true);
+  buttons.at(-1).focus({ preventScroll: true });
+}
+const sheetButton = (className, text, onclick) => el('button', { type: 'button', className, onclick }, text);
+
 $('import-check').onclick = () => {
   rollOver();
   const r = T.parseImport($('import-text').value, data.words, data.session.date);
-  importResult.hidden = false;
-  if (r.error) return importResult.replaceChildren(el('h2', {}, '匯入不了'), line(r.error));
+  if (r.error) return importSheet('匯入不了', [line(r.error)], [sheetButton('soft', '關閉', closeImport)]);
 
   const n = r.added.length;
-  const notes = [
-    r.skipped.length ? line(`已經有了 會略過 ${r.skipped.length} 個：${r.skipped.join('、')}`) : null,
-    r.invalid.length ? line(`少了單字或中文 不會匯入：${r.invalid.join('、')}`) : null,
-  ];
   const usable = n > 0 || r.days.length > 0;
-  importResult.replaceChildren(...[
-    el('h2', {}, n ? `會加入 ${n} 個字` : '沒有新的字'),
-    n ? el('ul', { className: 'preview' }, ...r.added.slice(0, 5).map((w) => el('li', {}, english(w.word), el('span', {}, w.zh)))) : null,
-    n > 5 ? line(`還有 ${n - 5} 個`) : null,
+  importSheet(n ? `會加入 ${n} 個字` : '沒有新的字', [
     r.backup ? line('這是備份 會連複習進度一起放回來') : null,
-    ...notes,
-    usable ? el('button', { type: 'button', className: 'primary', onclick: confirmImport }, '確認匯入') : null,
-  ].filter(Boolean));
-  importResult.scrollIntoView({ block: 'nearest' });
+    r.invalid.length ? line(`少了單字或中文 不會匯入：${r.invalid.join('、')}`) : null,
+    n ? el('ul', { className: 'preview' }, ...r.added.map((w) => el('li', {}, english(w.word), el('span', {}, zh(w.zh))))) : null,
+    r.skipped.length ? line(`已經有了 會略過 ${r.skipped.length} 個：${r.skipped.join('、')}`) : null,
+  ], usable
+    ? [sheetButton('soft', '取消', closeImport), sheetButton('primary', '確認匯入', confirmImport)]
+    : [sheetButton('soft', '關閉', closeImport)]);
 
   function confirmImport() {
     if (!commit(T.applyImport(data, r))) return;
     track('匯入加字');
     $('import-text').value = '';
-    importResult.replaceChildren(...[
-      el('h2', {}, `加入了 ${n} 個字`),
-      r.skipped.length ? line(`略過 ${r.skipped.length} 個已經有的字：${r.skipped.join('、')}`) : null,
-      el('button', { type: 'button', className: 'primary', onclick: () => show('today') }, '開始複習'),
-    ].filter(Boolean));
+    importSheet(`加入了 ${n} 個字`, [
+      r.skipped.length ? line(`略過 ${r.skipped.length} 個已經有的字`) : null,
+    ], [sheetButton('soft', '關閉', closeImport), sheetButton('primary', '開始複習', () => { closeImport(); show('today'); })]);
     navigator.storage?.persist?.(); // 請瀏覽器不要自動清掉資料
   }
 };
@@ -601,8 +604,18 @@ const CLAUDE_PROMPT = `我接下來會傳單字書的照片，或直接打幾個
     "blank": ""
   }
 ]
-usage 放常考片語，重要的介系詞用星號包起來。固定搭配的介系詞另外加一筆片語，例如 word 是 "be qualified for"、pos 是 "phr."、blank 是 "for"。
-word 和 zh 一定要有。如果是照片：內容照照片，沒有的就留空字串。如果是我直接打的單字：請查字典補上詞性、多益常考的中文意思、例句和例句中文。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
+usage 放常考片語，重要的介系詞用星號包起來。固定搭配的介系詞另外加一筆片語，緊接在單字後面，例如 word 是 "be qualified for"、pos 是 "phr."、blank 是 "for"。
+word 和 zh 一定要有。
+
+如果是照片，請照這些規則，一個字都不要漏：
+1. 每張照片都從頭讀到尾，由上到下、由左到右；有分欄就先讀完左欄再讀右欄。
+2. 書上列出的主要單字，每一個都要有一筆，不要只挑幾個，也不要因為簡單就略過。照書上的順序排。
+3. 衍生字放進那個單字的 family，同義字放進 synonyms，都不要另外加一筆。
+4. 片語只收照片上有的。
+5. 內容照照片，沒有的就留空字串。
+6. 回覆前，從頭對一次照片，把漏掉的主要單字補上。
+
+如果是我直接打的單字：請查字典補上詞性、多益常考的中文意思、例句和例句中文。中文用台灣繁體。看不清楚的字先問我，不要猜。`;
 
 $('prompt-copy').onclick = async () => {
   try {
@@ -640,22 +653,26 @@ $('export-file').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
+/* ---------- 彈跳視窗 ---------- */
+
+// 關掉時把焦點還給 opener
+function toggleLayer(layer, open, opener) {
+  if (open === !layer.hidden) return;
+  layer.style.top = `${scrollY}px`;
+  layer.hidden = !open;
+  for (const node of document.body.children) if (node !== layer && !node.matches('#toast, .edge')) node.inert = open;
+  document.documentElement.classList.toggle('touring', open); // 後面不能捲動
+  opener?.focus({ preventScroll: true });
+}
+
 /* ---------- 換頭貼 ---------- */
 
 const AVATARS = {
   butterfly: '醜蝴蝶', monkey: '醜猴子', giraffe: '醜長頸鹿', dog: '醜狗狗', cat: '醜貓咪', elephant: '醜大象',
   'braised-pork-rice': '怪滷肉飯',
 };
-const layer = $('avatar-layer');
-
-function toggleSheet(open) {
-  if (open === !layer.hidden) return;
-  layer.style.top = `${scrollY}px`;
-  layer.hidden = !open;
-  for (const node of document.body.children) if (node !== layer && !node.matches('#toast, .edge')) node.inert = open;
-  document.documentElement.classList.toggle('touring', open); // 後面不能捲動
-  (open ? $('avatar-list').querySelector('[aria-pressed=true]') : document.querySelector('button.avatar')).focus({ preventScroll: true });
-}
+const avatarLayer = $('avatar-layer');
+const closeAvatar = () => toggleLayer(avatarLayer, false, document.querySelector('button.avatar'));
 
 function renderAvatar() {
   document.documentElement.dataset.avatar = data.avatar;
@@ -666,16 +683,20 @@ document.querySelector('button.avatar').onclick = () => {
   $('avatar-list').replaceChildren(...Object.entries(AVATARS).map(([id, name]) => el('button', {
     type: 'button', 'aria-pressed': id === data.avatar,
     onclick: (e) => {
-      if (!commit({ ...data, avatar: id })) return toggleSheet(false);
+      if (!commit({ ...data, avatar: id })) return closeAvatar();
       renderAvatar();
       for (const other of $('avatar-list').children) other.setAttribute('aria-pressed', other === e.currentTarget);
-      setTimeout(() => toggleSheet(false), 350); // 讓外框先跑到新選的那隻
+      setTimeout(() => closeAvatar(), 350); // 讓外框先跑到新選的那隻
     },
   }, icon(`avatar-${id}`, 64), name)));
-  toggleSheet(true);
+  toggleLayer(avatarLayer, true);
+  $('avatar-list').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
 };
-layer.onclick = (e) => { if (e.target === layer) toggleSheet(false); }; // 點旁邊就關掉
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleSheet(false); });
+for (const [layer, close] of [[avatarLayer, closeAvatar], [importLayer, closeImport]]) {
+  layer.onclick = (e) => { if (e.target === layer) close(); }; // 點旁邊就關掉
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('scroll', () => { if (!layer.hidden) layer.style.top = `${scrollY}px`; }); // 鍵盤收起時畫面會移動
+}
 
 /* ---------- 彩蛋 ---------- */
 
@@ -846,7 +867,6 @@ function show(name) {
     if (b.dataset.view === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  if (name === 'import') importResult.hidden = true;
   if (name === 'export') $('export-text').value = T.exportText(data, data.session.date);
   render();
   scrollTo(0, 0);

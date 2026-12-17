@@ -54,7 +54,8 @@ svg { flex: none; display: block; }
 
 #app { position: relative; max-width: 480px; margin: 0 auto; }
 /* iPhone 用最上緣固定元素的顏色當狀態列的顏色，切換深淺色時才會跟著變 */
-.edge { position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top), 4px); background: var(--bg); }
+/* 往上多蓋 120px：iPhone 會讓內容從時間和電池後面透出來，要整塊蓋住 */
+.edge { position: fixed; z-index: 1; top: -120px; left: 0; right: 0; height: calc(120px + max(env(safe-area-inset-top), 4px)); background: var(--bg); }
 .view { padding: calc(env(safe-area-inset-top) + 16px) 20px var(--nav-space); }
 .view > * { flex: none; }
 
@@ -229,7 +230,7 @@ nav [aria-current] { font-weight: 700; color: #A52F3B; background: var(--nav-on)
 #avatar-sheet { width: calc(100% - 24px); max-width: 456px; margin: 0 0 max(12px, env(safe-area-inset-bottom)); padding: 20px 14px 16px; border: 0; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 #avatar-sheet { animation: appear .25s ease; }
 #app, nav { transition: opacity .2s; }
-body:has(#avatar-layer:not([hidden])) :is(#app, nav) { opacity: .35; }
+body:has(.layer:not([hidden])) :is(#app, nav) { opacity: .35; }
 #avatar-sheet h2 { font-size: 16.5px; letter-spacing: 1.3px; text-indent: 1.3px; text-align: center; color: var(--red); padding-bottom: 12px; }
 #avatar-list { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 8px; }
 #avatar-list button { width: calc((100% - 24px) / 4); padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 20px; font-size: 12px; font-weight: 500; letter-spacing: 0.7px; text-indent: 0.7px; }
@@ -238,6 +239,17 @@ body:has(#avatar-layer:not([hidden])) :is(#app, nav) { opacity: .35; }
 #avatar-list [aria-pressed=true] svg { animation: hop .45s ease; }
 
 /* 導覽：變暗用陰影而不是深色底，也不用 fixed，避免 iPhone 的狀態列跟著變黑 */
+.layer.center { align-items: center; }
+#import-result { display: flex; flex-direction: column; width: calc(100% - 40px); max-width: 440px; max-height: 76%; padding: 20px 20px 18px; border-radius: 28px; background: var(--solid); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.25); animation: appear .25s ease; }
+#import-result.tall { height: min(560px, 76%); }
+#import-result h2 { flex: none; padding-bottom: 10px; font-size: 16.5px; color: var(--red); }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sheet-body ul { margin: 0; padding: 0; list-style: none; }
+.sheet-body li span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.sheet-body p { padding: 8px 0; overflow-wrap: anywhere; }
+.sheet-foot { flex: none; display: flex; gap: 10px; padding-top: 14px; }
+.sheet-foot .soft { flex: 2; }
+.sheet-foot .primary { flex: 3; }
 .touring, .touring body { overflow: hidden; }
 .tour { position: absolute; z-index: 2; left: 0; right: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 .spot { position: absolute; border-radius: 26px; box-shadow: 0 0 0 2px #FFF, 0 0 0 200vmax rgba(10,13,20,.86); transition: left .3s, top .3s, width .3s, height .3s; }
