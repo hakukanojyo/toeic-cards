@@ -33,8 +33,8 @@ export function newSession(date) {
   return { date, repeats: [], front: null, undo: null };
 }
 
-// 新字每天最多 20 個，其餘排隊；手動加的字（own）當天就出現，不佔名額
-export const DAILY_NEW = 20;
+// 新字每天最多 40 個，其餘排隊；手動加的字（own）當天就出現，不佔名額
+export const DAILY_NEW = 40;
 export const MORE_NEW = 10; // 背完後可以自己選擇再多背幾個，記在 session.extra，隔天重算
 const isNew = (w) => !w.reviews && !w.mastered && !w.own;
 

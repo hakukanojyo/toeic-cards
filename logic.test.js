@@ -184,25 +184,25 @@ test('常考片語：拆出英文、中文和要標紅的介系詞', () => {
   assert.deepEqual(t.parseUsage(undefined), []);
 });
 
-test('新字每天最多 20 個，片語不拆開，沒背的不會累積', async () => {
+test('新字每天最多 40 個，片語不拆開，沒背的不會累積', async () => {
   const { waitingIds, buildQueue, rate, undoLast, newSession, DAILY_NEW } = await import('./schedule.js');
   const make = (i, extra = {}) => ({ id: `n${i}`, word: `w${i}`, stage: 0, due: '2026-01-01', mastered: false, lapses: 0, reviews: 0, last: null, shared: true, ...extra });
-  const words = Array.from({ length: 300 }, (_, i) => make(i, i === 20 ? { blank: 'of' } : {}));
+  const words = Array.from({ length: 300 }, (_, i) => make(i, i === 40 ? { blank: 'of' } : {}));
   const old = make('old', { reviews: 2, stage: 2 });
   let data = { words: [old, ...words], days: [], session: newSession('2026-01-01') };
   const run = (grade) => { data = rate(data, buildQueue(data.words, data.session)[0], grade); };
 
-  // 第 20 個單字帶著片語，放不下就整組排到明天；到期的舊字不佔名額
-  assert.equal(buildQueue(data.words, data.session).length, 1 + 19);
+  // 第 40 個單字帶著片語，放不下就整組排到明天；到期的舊字不佔名額
+  assert.equal(buildQueue(data.words, data.session).length, 1 + 39);
   run('known');
-  for (let i = 19; i > 0; i--) {
+  for (let i = 39; i > 0; i--) {
     assert.equal(buildQueue(data.words, data.session).length, i);
     run('known');
     if (i === 10) { data = undoLast(data); assert.equal(buildQueue(data.words, data.session).length, 10); run('fuzzy'); }
   }
   assert.equal(buildQueue(data.words, data.session).length, 0);
 
-  // 背完可以再多背 10 個，隔天恢復 20 個
+  // 背完可以再多背 10 個，隔天恢復 40 個
   const more = { ...data.session, extra: data.session.learned + 10 - DAILY_NEW };
   assert.equal(buildQueue(data.words, more).length, 10);
 
@@ -214,6 +214,6 @@ test('新字每天最多 20 個，片語不拆開，沒背的不會累積', asyn
   const later = { ...data, session: newSession('2026-01-05') };
   const fresh = buildQueue(later.words, later.session).filter((c) => !c.word.reviews).map((c) => c.word.id);
   assert.equal(fresh.length, DAILY_NEW);
-  assert.ok(fresh.includes('n19') && fresh.includes('n20'));
-  assert.equal(waitingIds(later.words, later.session).size, 300 - 19 - 20);
+  assert.ok(fresh.includes('n39') && fresh.includes('n40'));
+  assert.equal(waitingIds(later.words, later.session).size, 300 - 39 - 40);
 });
