@@ -225,7 +225,7 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
 
 <!-- 匯入前的預覽 -->
 <div id="import-layer" class="layer center" hidden>
-  <div id="import-result" role="dialog" aria-modal="true" aria-labelledby="import-title"></div>
+  <div id="import-result" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="import-title"></div>
 </div>
 
 <div id="toast" class="toast" role="status"></div>

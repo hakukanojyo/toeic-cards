@@ -671,7 +671,7 @@ function importSheet(title, body, buttons) {
   box.classList.toggle('tall', body.some((node) => node.matches('ul')));
   box.replaceChildren(el('h2', { id: 'import-title' }, title), el('div', { className: 'sheet-body' }, ...body), el('div', { className: 'sheet-foot' }, ...buttons));
   toggleLayer(importLayer, true);
-  buttons.at(-1).focus({ preventScroll: true });
+  box.focus({ preventScroll: true }); // 焦點放在視窗本身，按鈕才不會出現框框
 }
 const sheetButton = (className, text, onclick) => el('button', { type: 'button', className, onclick }, text);
 
