@@ -525,10 +525,7 @@ const nowStreak = () => S.streak(data.days, S.localDate());
 function renderRemind() {
   const b = $('remind');
   b.hidden = !('serviceWorker' in navigator);
-  const denied = canRemind() && Notification.permission === 'denied';
-  b.textContent = !canRemind() ? '通知 加到主畫面才能開'
-    : denied ? '通知 要到手機設定打開'
-      : remind.on ? '通知已開啟' : '開啟通知';
+  b.setAttribute('aria-checked', canRemind() && remind.on && Notification.permission === 'granted');
 }
 
 async function turnOnRemind() {

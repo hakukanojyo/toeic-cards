@@ -127,9 +127,14 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
     <div class="paper">
       <div class="band"><h1 id="progress-title">進度</h1><button type="button" class="avatar" aria-label="換頭貼" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#avatar-butterfly"/></svg><i><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 9.500l.5-2L7.800 2.700a1 1 0 0 1 1.500 1.500L4.500 9z" fill="currentColor"/></svg></i></button></div>
       <div id="totals" class="totals"></div>
-      <div id="theme" class="theme" data-clarity-unmask="true" role="group" aria-label="畫面顏色">
-        <button type="button" data-theme-choice="light"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500" fill="#F1C569"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M5.300 18.700L7 17M17 7l1.700-1.700" stroke="#F1C569" stroke-width="2.200" stroke-linecap="round"/></svg>淺色</button>
-        <button type="button" data-theme-choice="dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8.500 8.500 0 0 1 9.500 4.500a8.500 8.500 0 1 0 10 10z" fill="#5F8DB4"/></svg>深色</button>
+      <div class="settings">
+        <div class="setting">畫面
+        <div id="theme" class="theme" data-clarity-unmask="true" role="group" aria-label="畫面顏色">
+          <button type="button" data-theme-choice="light"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500" fill="#F1C569"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M5.300 18.700L7 17M17 7l1.700-1.700" stroke="#F1C569" stroke-width="2.200" stroke-linecap="round"/></svg>淺色</button>
+          <button type="button" data-theme-choice="dark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8.500 8.500 0 0 1 9.500 4.500a8.500 8.500 0 1 0 10 10z" fill="#5F8DB4"/></svg>深色</button>
+        </div>
+        </div>
+        <button type="button" id="remind" class="setting" role="switch" aria-checked="false" hidden>通知<i class="switch" aria-hidden="true"></i></button>
       </div>
     </div>
     <section class="paper panel" id="lapse-panel"><h2>最常忘的 10 個字</h2><ol id="lapse-list"></ol></section>
@@ -141,7 +146,6 @@ applyTheme(JSON.parse(localStorage.getItem('toeic-cards') ?? '{}').theme);
       </ul>
     </section>
     <a class="soft" href="https://docs.google.com/forms/d/e/1FAIpQLSdkpRLsa5FW4oOYnXwmN9Pd44npbzoYXOXYtHV7UcSqCZwyvA/viewform" target="_blank" rel="noopener">給點意見</a>
-    <button type="button" id="remind" class="soft" hidden>開啟通知</button>
     <button type="button" id="tour-again" class="soft">再看一次導覽</button>
   </section>
 
