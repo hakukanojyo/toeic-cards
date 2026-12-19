@@ -1,5 +1,5 @@
 // 改了任何檔案就把版本號加 1，手機才會拿到新版（下次打開生效）
-const CACHE = 'toeic-cards-v32';
+const CACHE = 'toeic-cards-v33';
 const FILES = [
   './', './index.html', './style.css', './app.js', './schedule.js', './transfer.js', './crypt.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
 
 // 晚上提醒：iPhone 規定收到就一定要顯示
 self.addEventListener('push', (e) => {
-  const { title = '曲線複習', body = '今天還沒翻卡 來看幾張吧' } = e.data?.json() ?? {};
+  const { title = '今天還沒背單字', body = '快來背幾個單字吧' } = e.data?.json() ?? {};
   e.waitUntil(self.registration.showNotification(title, { body, icon: './icons/icon-192.png', tag: 'daily' }));
 });
 

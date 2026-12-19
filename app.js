@@ -292,7 +292,6 @@ function renderState(words) {
         render();
       },
     }, `還想背 再來 ${more} 個`)] : []));
-    askRemind();
   }
 }
 
@@ -527,9 +526,9 @@ function renderRemind() {
   const b = $('remind');
   b.hidden = !('serviceWorker' in navigator);
   const denied = canRemind() && Notification.permission === 'denied';
-  b.textContent = !canRemind() ? '晚上提醒 加到主畫面才能開'
-    : denied ? '晚上提醒 要到手機設定打開'
-      : remind.on ? '晚上 8 點提醒 已開啟' : '開啟晚上 8 點提醒';
+  b.textContent = !canRemind() ? '通知 加到主畫面才能開'
+    : denied ? '通知 要到手機設定打開'
+      : remind.on ? '通知已開啟' : '開啟通知';
 }
 
 async function turnOnRemind() {
@@ -542,13 +541,13 @@ async function turnOnRemind() {
   try {
     if (!await subscribe()) throw new Error();
   } catch {
-    toast('現在連不上 等等再試');
+    toast('現在連不上網路 等等再試');
     return false;
   }
   saveRemind({ on: true });
   remindSent = S.localDate();
   track('開啟提醒');
-  toast('今天沒打開的話 晚上 8 點會提醒你');
+  toast('收到 哪天沒來 晚上 8 點我去找你');
   renderRemind();
   return true;
 }
@@ -572,13 +571,13 @@ async function turnOffRemind() {
 $('remind').onclick = () => {
   const close = () => toggleLayer(importLayer, false, $('remind'));
   if (!canRemind()) {
-    return importSheet('晚上提醒', [line('先把 App 加到主畫面 再從主畫面打開 就能開啟提醒')], [sheetButton('primary', '知道了', close)]);
+    return importSheet('通知', [line('先把 App 加到主畫面 再從主畫面打開 就能開啟通知')], [sheetButton('primary', '知道了', close)]);
   }
   if (Notification.permission === 'denied') {
-    return importSheet('晚上提醒', [line('之前選了不允許通知 要到手機的設定 找到曲線複習 打開允許通知')], [sheetButton('primary', '知道了', close)]);
+    return importSheet('通知', [line('之前選了不允許通知 要到手機的設定 找到曲線複習 打開允許通知')], [sheetButton('primary', '知道了', close)]);
   }
   if (remind.on) {
-    return importSheet('關掉晚上提醒', [line('關掉之後 晚上就不會再收到通知')], [
+    return importSheet('要關掉通知嗎', [line('關掉之後 就沒人催你背單字了 QQ')], [
       sheetButton('soft', '取消', close),
       sheetButton('primary', '關掉', () => { close(); turnOffRemind(); }),
     ]);
@@ -586,7 +585,7 @@ $('remind').onclick = () => {
   turnOnRemind();
 };
 
-// 今天的字第一次背完時問一次；選先不要的話過 3 天再問
+// 打開 App 時問（第一次打開等導覽結束）；選先不要的話過 2 天再問
 function askRemind() {
   const today = S.localDate();
   if (remindAsked || demo || partying || !canRemind() || remind.on || Notification.permission !== 'default') return;
@@ -595,9 +594,9 @@ function askRemind() {
   setTimeout(() => {
     if (view !== 'today' || demo || partying || !importLayer.hidden) return;
     const close = () => toggleLayer(importLayer, false);
-    importSheet('每天晚上 8 點提醒你', [line('今天還沒打開 App 才會提醒 一天最多一則')], [
-      sheetButton('soft', '先不要', () => { saveRemind({ later: S.addDays(today, 3) }); track('不要提醒'); close(); }),
-      sheetButton('primary', '開啟提醒', () => { close(); turnOnRemind(); }),
+    importSheet('要開啟通知嗎', [line('我來督促你背單字了 但我不會太吵啦 哈哈（拜託 求你開一下）')], [
+      sheetButton('soft', '先不要', () => { saveRemind({ later: S.addDays(today, 2) }); track('不要提醒'); close(); }),
+      sheetButton('primary', '開啟通知', () => { close(); turnOnRemind(); }),
     ]);
   }, 700);
 }
@@ -1018,6 +1017,7 @@ function tour(steps) {
     face.key = null;
     commit({ ...data, toured: true });
     show('today');
+    askRemind();
   };
   const go = () => {
     const step = steps[i];
@@ -1084,6 +1084,7 @@ show('today');
 // 看過導覽但還沒加到主畫面的人，打開網址時只提醒怎麼加
 const firstSteps = [...installStep(), ...(data.toured ? [] : TOUR)];
 if (firstSteps.length) tour(firstSteps);
+else askRemind();
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('從主畫面打開');
 autoSync();
 if ('serviceWorker' in navigator) {

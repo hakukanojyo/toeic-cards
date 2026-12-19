@@ -59,12 +59,30 @@ export default {
     const today = taipei();
     const yesterday = taipei(-1);
     const { results } = await env.DB.prepare('SELECT * FROM subs WHERE seen IS NULL OR seen <> ?1').bind(today).all();
-    await Promise.all(results.map((row) => deliver(env, row, {
-      title: '曲線複習',
-      body: row.seen === yesterday && row.streak >= 2 ? `已經連續 ${row.streak} 天 今天還沒翻卡` : '今天還沒翻卡 來看幾張吧',
-    })));
+    await Promise.all(results.map((row) => deliver(env, row, pick(row.seen === yesterday && row.streak >= 2 ? row.streak : 0))));
   },
 };
+
+// 每天隨機挑一則；n 是連續天數，0 代表沒有連續
+const BITE = '現在還來得及 不來的話我咬你ㄛ 嗷嗷嗷嗷嗷嗷嗷嗷嗷嗷（凶狠）';
+const STREAK = [
+  (n) => [`連續 ${n} 天了 YBSG`, `今天還沒背單字 ${BITE}`],
+  (n) => [`連續 ${n} 天 我給你ㄅ級分`, '但今天還沒背 分數先扣著（瞇眼）'],
+  (n) => [`實實 第 ${n + 1} 天了`, '我還在等你背單字 不要讓我等到睡著'],
+  (n) => [`連續 ${n} 天 YBSG 認真`, '今天斷掉的話 我會在角落哭哭'],
+];
+const PLAIN = [
+  ['你的單字想你了', '實實快來背單字 它們已經在門口哭爛了'],
+  ['今天還沒背單字', BITE],
+  ['實實你是不是忘了我', '今天還沒背單字 背 5 分鐘就好 拜託拜託'],
+  ['多益不會自己變高分', '再不來 你的多益就要完蛋啦'],
+  ['單字快被忘光光', '遺忘曲線往下掉了 快來救它們'],
+  ['一整天沒背單字 YBSG', '我已經在門口等到長香菇了'],
+];
+function pick(n) {
+  const [title, body] = n ? STREAK[Math.floor(Math.random() * STREAK.length)](n) : PLAIN[Math.floor(Math.random() * PLAIN.length)];
+  return { title, body };
+}
 
 // 送出一則通知；手機已經關掉通知的（404、410）就刪掉
 async function deliver(env, row, message) {
