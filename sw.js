@@ -1,5 +1,5 @@
 // 改了任何檔案就把版本號加 1，手機才會拿到新版（下次打開生效）
-const CACHE = 'toeic-cards-v31';
+const CACHE = 'toeic-cards-v32';
 const FILES = [
   './', './index.html', './style.css', './app.js', './schedule.js', './transfer.js', './crypt.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable.png',
@@ -23,4 +23,19 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.open(CACHE)
     .then((c) => c.match(e.request, { ignoreSearch: true }))
     .then((hit) => hit ?? fetch(e.request)));
+});
+
+// 晚上提醒：iPhone 規定收到就一定要顯示
+self.addEventListener('push', (e) => {
+  const { title = '曲線複習', body = '今天還沒翻卡 來看幾張吧' } = e.data?.json() ?? {};
+  e.waitUntil(self.registration.showNotification(title, { body, icon: './icons/icon-192.png', tag: 'daily' }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (open) return open.focus().then(() => open.postMessage('from-push'));
+    return self.clients.openWindow(`${self.registration.scope}?from=push`);
+  }));
 });

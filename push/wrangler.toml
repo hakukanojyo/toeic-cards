@@ -1,0 +1,16 @@
+name = "toeic-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# 台灣時間晚上 8 點（Cloudflare 的排程用 UTC）
+[triggers]
+crons = ["0 12 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "toeic-push"
+database_id = "bf28cea0-e7b2-4d30-ad23-77f4d7e2ca42"
+
+# 金鑰用 wrangler secret 設定，不放在這裡：VAPID_PRIVATE（JWK）、TEST_KEY
+[vars]
+VAPID_PUBLIC = "BKzd-Owz4KYFfSEV-oBl41Y-B7bCUAA8E0IC3BCR_9C72-CYqX2Jp8rl79XSLHWiKQE01HqbCb7L-MMckeYn2Yo"

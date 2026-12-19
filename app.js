@@ -292,6 +292,7 @@ function renderState(words) {
         render();
       },
     }, `還想背 再來 ${more} 個`)] : []));
+    askRemind();
   }
 }
 
@@ -375,6 +376,7 @@ function renderBack(card) {
       const today = data.session.date;
       const count = S.countOn(data.days, today);
       if (!commit(S.withCelebration(data, S.rate(data, card, grade)))) return;
+      remindSeen();
       if (count < S.DAILY_GOAL && S.countOn(data.days, today) >= S.DAILY_GOAL) {
         track('今天背滿10張');
         if (S.goalDays(data.days, today) >= 3) track('一週達標3天');
@@ -501,6 +503,117 @@ function renderProgress() {
   $('lapse-list').replaceChildren(...(worst.length
     ? worst.map((w) => el('li', {}, english(w.word), el('span', {}, w.zh), el('span', {}, `${w.lapses} 次`)))
     : [el('li', { className: 'muted' }, '還沒有忘過的字')]));
+  renderRemind();
+}
+
+/* ---------- 晚上提醒 ---------- */
+
+// 每天晚上 8 點，今天還沒打開 App 的人會收到一則通知（伺服器在 push/）
+// 只送不記名的編號和連續天數；iPhone 要加到主畫面才能用
+const PUSH_URL = 'https://toeic-push.curve-review.workers.dev';
+const PUSH_PUBLIC = 'BKzd-Owz4KYFfSEV-oBl41Y-B7bCUAA8E0IC3BCR_9C72-CYqX2Jp8rl79XSLHWiKQE01HqbCb7L-MMckeYn2Yo';
+const REMIND_KEY = `${KEY}-remind`;
+let remind = { id: crypto.randomUUID(), on: false, later: null, ...JSON.parse(localStorage.getItem(REMIND_KEY) ?? '{}') };
+let remindSent = '';
+let remindAsked = false;
+
+const canRemind = () => 'PushManager' in window && 'Notification' in window && 'serviceWorker' in navigator && navigator.standalone !== false;
+const saveRemind = (next) => { remind = { ...remind, ...next }; localStorage.setItem(REMIND_KEY, JSON.stringify(remind)); };
+const postRemind = (path, body = {}) => fetch(PUSH_URL + path, { method: 'POST', body: JSON.stringify({ id: remind.id, ...body }), keepalive: true })
+  .then((r) => r.ok);
+const nowStreak = () => S.streak(data.days, S.localDate());
+
+function renderRemind() {
+  const b = $('remind');
+  b.hidden = !('serviceWorker' in navigator);
+  const denied = canRemind() && Notification.permission === 'denied';
+  b.textContent = !canRemind() ? '晚上提醒 加到主畫面才能開'
+    : denied ? '晚上提醒 要到手機設定打開'
+      : remind.on ? '晚上 8 點提醒 已開啟' : '開啟晚上 8 點提醒';
+}
+
+async function turnOnRemind() {
+  const permission = await Notification.requestPermission(); // 要在按下去的當下問，iPhone 才會跳出來
+  if (permission !== 'granted') {
+    track('不要提醒');
+    renderRemind();
+    return false;
+  }
+  try {
+    if (!await subscribe()) throw new Error();
+  } catch {
+    toast('現在連不上 等等再試');
+    return false;
+  }
+  saveRemind({ on: true });
+  remindSent = S.localDate();
+  track('開啟提醒');
+  toast('今天沒打開的話 晚上 8 點會提醒你');
+  renderRemind();
+  return true;
+}
+
+// 每次都把推播位址一起送，手機換了位址伺服器也會跟著更新
+async function subscribe() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription()
+    ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_PUBLIC });
+  return postRemind('/subscribe', { sub: sub.toJSON(), streak: nowStreak() });
+}
+
+async function turnOffRemind() {
+  saveRemind({ on: false });
+  renderRemind();
+  postRemind('/unsubscribe').catch(() => {});
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  await sub?.unsubscribe();
+}
+
+$('remind').onclick = () => {
+  const close = () => toggleLayer(importLayer, false, $('remind'));
+  if (!canRemind()) {
+    return importSheet('晚上提醒', [line('先把 App 加到主畫面 再從主畫面打開 就能開啟提醒')], [sheetButton('primary', '知道了', close)]);
+  }
+  if (Notification.permission === 'denied') {
+    return importSheet('晚上提醒', [line('之前選了不允許通知 要到手機的設定 找到曲線複習 打開允許通知')], [sheetButton('primary', '知道了', close)]);
+  }
+  if (remind.on) {
+    return importSheet('關掉晚上提醒', [line('關掉之後 晚上就不會再收到通知')], [
+      sheetButton('soft', '取消', close),
+      sheetButton('primary', '關掉', () => { close(); turnOffRemind(); }),
+    ]);
+  }
+  turnOnRemind();
+};
+
+// 今天的字第一次背完時問一次；選先不要的話過 3 天再問
+function askRemind() {
+  const today = S.localDate();
+  if (remindAsked || demo || partying || !canRemind() || remind.on || Notification.permission !== 'default') return;
+  if (remind.later && remind.later > today) return;
+  remindAsked = true;
+  setTimeout(() => {
+    if (view !== 'today' || demo || partying || !importLayer.hidden) return;
+    const close = () => toggleLayer(importLayer, false);
+    importSheet('每天晚上 8 點提醒你', [line('今天還沒打開 App 才會提醒 一天最多一則')], [
+      sheetButton('soft', '先不要', () => { saveRemind({ later: S.addDays(today, 3) }); track('不要提醒'); close(); }),
+      sheetButton('primary', '開啟提醒', () => { close(); turnOnRemind(); }),
+    ]);
+  }, 700);
+}
+
+// 打開 App 就算今天來過了；連續天數變了也再說一次
+async function remindSeen() {
+  if (!remind.on || !canRemind()) return;
+  if (Notification.permission !== 'granted') return turnOffRemind(); // 在手機設定裡關掉了
+  const key = `${S.localDate()} ${nowStreak()}`;
+  if (remindSent === key) return;
+  remindSent = key;
+  try {
+    if (!await subscribe()) throw new Error();
+  } catch {
+    remindSent = ''; // 沒網路，下次打開再送
+  }
 }
 
 /* ---------- 匯入 ---------- */
@@ -957,6 +1070,7 @@ document.addEventListener('visibilitychange', () => {
   else {
     if (rollOver()) render();
     autoSync();
+    remindSeen();
   }
 });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); renderAvatar(); renderTheme(); render(); } });
@@ -972,4 +1086,15 @@ const firstSteps = [...installStep(), ...(data.toured ? [] : TOUR)];
 if (firstSteps.length) tour(firstSteps);
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('從主畫面打開');
 autoSync();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+  navigator.serviceWorker.onmessage = (e) => { if (e.data === 'from-push') track('從通知打開'); };
+}
+remindSeen();
+// 從通知點進來的，網址後面會帶 from=push
+if (new URLSearchParams(location.search).get('from') === 'push') {
+  track('從通知打開');
+  const url = new URL(location.href);
+  url.searchParams.delete('from');
+  history.replaceState(null, '', url);
+}
